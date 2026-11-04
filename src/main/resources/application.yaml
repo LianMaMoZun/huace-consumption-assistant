@@ -1,0 +1,14 @@
+
+spring:
+  application:
+    name: huace
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/huace
+    username: huace_app
+    password: ${HUACE_DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
