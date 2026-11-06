@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ConsumptionRecordService {
@@ -21,6 +23,7 @@ public class ConsumptionRecordService {
         this.recordRepository = recordRepository;
     }
 
+    //新增消费记录的方法
     public ConsumptionRecord createRecord(
             ConsumptionRecord record) {
         // 检查消费金额
@@ -49,6 +52,23 @@ public class ConsumptionRecordService {
         return recordRepository.save(record);
         /*把传入的消费记录交给 Spring Data JPA 保存。它大致经历：Java 对象 → Hibernate → JDBC → MySQL。
             save() 会返回保存后的实体对象。对于新建记录，我们通常可以从返回对象中取得数据库生成的 id。*/
+    }
+
+    // 查询全部消费记录的方法
+    public List<ConsumptionRecord> getAllRecords() {
+        /*List<ConsumptionRecord>  它表示一个存放多个消费记录对象的列表
+        如果数据库中没有任何消费记录，findAll() 会返回一个空的 List，而不是 null。*/
+
+        return recordRepository.findAll();
+    }
+
+    // 根据 ID 查询单条消费记录
+    public Optional<ConsumptionRecord> getRecordById(Long id) {
+    /*Optional<ConsumptionRecord>：返回一个可能包含消费记录的 Optional。Java 使用 Optional 来表达这种可能存在、也可能不存在的结果。
+      ID = 1，存在	Optional 中包含 ConsumptionRecord
+      ID = 999，不存在	Optional.empty()*/
+
+        return recordRepository.findById(id);
     }
 
 }

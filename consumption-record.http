@@ -1,0 +1,28 @@
+
+### 新增一笔消费记录
+# 请求方法：POST
+# 请求地址：http://localhost:8080/api/records
+# Content-Type：告诉服务器请求体采用 JSON 格式
+
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": 38.50,
+  "type": "EXPENSE",
+  "category": "餐饮",
+  "description": "午餐",
+  "paymentMethod": "支付宝"
+}
+
+### 查询全部消费记录
+
+GET http://localhost:8080/api/records
+
+### 根据 ID 查询单条消费记录
+
+GET http://localhost:8080/api/records/1
+
+### 查询不存在的消费记录
+
+GET http://localhost:8080/api/records/999
