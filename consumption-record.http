@@ -26,3 +26,37 @@ GET http://localhost:8080/api/records/1
 ### 查询不存在的消费记录
 
 GET http://localhost:8080/api/records/999
+
+### 修改 ID = 1 的消费记录
+
+PUT http://localhost:8080/api/records/1
+Content-Type: application/json
+
+{
+  "amount": 42.00,
+  "type": "EXPENSE",
+  "category": "餐饮",
+  "description": "午餐",
+  "paymentMethod": "微信支付"
+}
+
+### 修改不存在的消费记录
+
+PUT http://localhost:8080/api/records/999
+Content-Type: application/json
+
+{
+  "amount": 88.00,
+  "type": "EXPENSE",
+  "category": "购物",
+  "description": "测试",
+  "paymentMethod": "微信支付"
+}
+
+### 删除 ID = 1 的消费记录
+
+DELETE http://localhost:8080/api/records/1
+
+### 再次删除 ID = 1 的消费记录
+
+DELETE http://localhost:8080/api/records/1

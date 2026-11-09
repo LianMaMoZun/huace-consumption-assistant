@@ -52,8 +52,7 @@ public class ConsumptionRecordController {
         /*@PathVariable:Spring MVC 注解，提取 URL 路径中的变量   @PathVariable 可以让 URL 中的 1 自动传入 Java 方法的 id 参数。
          Spring MVC 会把 URL 中的 "1" 转换成 Long 类型的值，然后传给 getById() 方法。*/
 
-        Optional<ConsumptionRecord> result =
-                recordService.getRecordById(id);
+        Optional<ConsumptionRecord> result = recordService.getRecordById(id);
 
         if (result.isEmpty()) {
         /*isEmpty() 是 Java Optional 提供的方法。意思是：判断 Optional 中是否没有值。
@@ -69,4 +68,35 @@ public class ConsumptionRecordController {
           ResponseEntity.ok(...)它是 Spring 提供的方法。作用是构建一个：- HTTP 状态码为 200 ; OK- 响应体包含指定数据的响应。
           查询成功，把这条消费记录作为 HTTP 响应体返回给客户端。随后 Spring MVC 会通过 Jackson 将消费记录对象转换成 JSON。*/
     }
+
+    //修改消费记录
+    @PutMapping("/{id}")
+    public ResponseEntity<ConsumptionRecord> update(
+            @PathVariable Long id,
+            @RequestBody ConsumptionRecord record) {
+
+        // 1. 调用 Service 的 updateRecord()
+        Optional<ConsumptionRecord> updatedRecord = recordService.updateRecord(id, record);
+        // 2. 判断 Optional 是否为空
+        if (updatedRecord.isEmpty()) {
+        /*isEmpty() 是 Java Optional 提供的方法。意思是：判断 Optional 中是否没有值。
+        - 如果为空：返回 true。
+        - 如果有值：返回 false。*/
+            return ResponseEntity.notFound().build();
+            /*ResponseEntity 表示一个 HTTP 响应，可以指定状态码、响应头和响应体     .notFound() 选择 HTTP 404 Not Found 状态
+              .build()	构建不含响应体的响应对象*/
+        }
+        return ResponseEntity.ok(updatedRecord.get());
+    }
+
+    //删除消费记录
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        boolean deleted = recordService.deleteRecord(id);
+        if(deleted) {
+            return ResponseEntity.noContent().build();  /*如果删除成功，返回 HTTP 204。注意：204 表示操作成功，但是不返回响应体。*/
+        }
+        return ResponseEntity.notFound().build();  /*如果删除失败，返回 404*/
+    }
+
 }

@@ -71,4 +71,80 @@ public class ConsumptionRecordService {
         return recordRepository.findById(id);
     }
 
+    //修改消费记录
+    public Optional<ConsumptionRecord> updateRecord(
+            Long id,
+            ConsumptionRecord updatedRecord) {
+
+        // 1. 根据 ID 查询原来的记录
+        Optional<ConsumptionRecord> result =
+                recordRepository.findById(id);
+        // 2. 判断记录是否存在，不存在就返回空 Optional
+        if (result.isEmpty()) {
+            return Optional.empty();
+        }
+        ConsumptionRecord existingRecord = result.get();
+
+
+        //3.校验规则合法
+        if (updatedRecord.getAmount() == null ||
+                updatedRecord.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("消费金额必须大于0");
+        }
+
+        // 检查消费类型
+        if (!"EXPENSE".equals(updatedRecord.getType()) &&
+                !"INCOME".equals(updatedRecord.getType())) {
+            throw new IllegalArgumentException("消费类型不正确");
+        }
+
+        // 检查消费分类
+        if (updatedRecord.getCategory() == null ||
+                updatedRecord.getCategory().isBlank()) {
+            throw new IllegalArgumentException("消费分类不能为空");
+        }
+
+        /* 若用户没有提供新的交易时间：保留原来的时间。若用户提供了新的交易时间：使用用户提供的时间。*/
+        if (updatedRecord.getTransactionTime() != null) {
+            existingRecord.setTransactionTime(
+                    updatedRecord.getTransactionTime()
+            );
+        }
+        // 4. 取出原来的 ConsumptionRecord 对象 并新赋值
+        existingRecord.setAmount(
+                updatedRecord.getAmount()
+        );
+
+        existingRecord.setCategory(
+                updatedRecord.getCategory()
+        );
+
+        existingRecord.setType(updatedRecord.getType());
+
+        existingRecord.setDescription(
+                updatedRecord.getDescription()
+        );
+
+        existingRecord.setPaymentMethod(
+                updatedRecord.getPaymentMethod()
+        );
+
+        //5.保存
+        return Optional.of(
+                recordRepository.save(existingRecord)
+        );
+    }
+
+    //删除消费记录
+    public boolean deleteRecord(Long id) {
+
+        if(recordRepository.existsById(id)) {
+            /*作用：检查数据库中是否存在指定 ID 的记录。返回类型是 boolean：- true：存在。- false：不存在。*/
+            recordRepository.deleteById(id);
+            /*作用：根据 ID 删除数据库中的记录。这两个方法都由 Spring Data JPA 提供，不需要自己写 SQL。*/
+            return true;
+        }
+        return false;
+    }
+
 }
