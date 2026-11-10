@@ -2,6 +2,7 @@ package com.huace.controller;
 
 import com.huace.entity.ConsumptionRecord;
 import com.huace.service.ConsumptionRecordService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,8 +29,11 @@ public class ConsumptionRecordController {
     //新增消费记录
     @PostMapping
     public ConsumptionRecord create(
-            @RequestBody ConsumptionRecord record) {
-        /*Spring MVC 会通过消息转换器调用 Jackson，把 JSON 转换成 Java 对象。*/
+            @Valid @RequestBody ConsumptionRecord record) {
+        /*@Valid 作用是：告诉 Spring MVC，对接收到的 ConsumptionRecord 对象执行 Bean Validation 校验。
+            如果校验失败，就会阻止请求继续进入正常的 Controller 方法处理流程。
+            @Valid 类似于触发器，要求 Spring 执行@NotNull @Positive这些规则。
+          @RequestBody ：Spring MVC 会通过消息转换器调用 Jackson，把 JSON 转换成 Java 对象。*/
 
         return recordService.createRecord(record);
         /*返回的对象不仅包含用户提交的数据，还包含数据库生成的 ID 和 Service 补充的时间。
@@ -73,7 +77,7 @@ public class ConsumptionRecordController {
     @PutMapping("/{id}")
     public ResponseEntity<ConsumptionRecord> update(
             @PathVariable Long id,
-            @RequestBody ConsumptionRecord record) {
+            @Valid @RequestBody ConsumptionRecord record) {
 
         // 1. 调用 Service 的 updateRecord()
         Optional<ConsumptionRecord> updatedRecord = recordService.updateRecord(id, record);

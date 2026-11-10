@@ -1,6 +1,9 @@
 package com.huace.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -18,8 +21,13 @@ public class ConsumptionRecord {
     private Long id;
 
     // 消费金额
+    @NotNull(message = "消费金额不能为空")
+    /*属于Jakarta Validation message：这个注解提供的一个属性，用来设置校验失败时的提示信息。"消费金额不能为空"：赋给 message 属性的字符串值。
+      可以理解为：给 @NotNull 设置一条自定义错误提示信息。与下方@Column(nullable = false, precision = 12, scale = 2)格式相同：
+      @注解名称(属性名 = 属性值)   若不设置 message，注解仍然有效，只不过校验失败时使用它自带的默认提示信息。*/
+    @Positive(message = "消费金额必须大于0")  //属于Jakarta Validation  @Positive 本身允许 null，所以需要 @NotNull 配合。
     @Column(nullable = false, precision = 12, scale = 2)
-    /*用于控制数据库字段的属性。nullable = false：不允许为空。precision = 12：总共最多 12 位数字。scale = 2：小数部分最多 2 位。*/
+    /* @Column属于JPA用于控制数据库字段的属性。nullable = false：不允许为空。precision = 12：总共最多 12 位数字。scale = 2：小数部分最多 2 位。*/
     private BigDecimal amount;
 
     // 记录类型：收入或支出
@@ -27,6 +35,8 @@ public class ConsumptionRecord {
     private String type;
 
     // 消费分类：餐饮、交通、购物等
+    @NotBlank(message = "消费分类不能为空")
+    /*@NotNull:只检查是不是 null  @NotEmpty:不能为 null，且长度不能为 0   @NotBlank:不能为 null、空字符串或纯空格*/
     @Column(nullable = false, length = 50)
     private String category;
 

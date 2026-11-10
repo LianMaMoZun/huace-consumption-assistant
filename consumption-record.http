@@ -60,3 +60,55 @@ DELETE http://localhost:8080/api/records/1
 ### 再次删除 ID = 1 的消费记录
 
 DELETE http://localhost:8080/api/records/1
+
+### 测试非法金额：负数
+
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": -20,
+  "type": "EXPENSE",
+  "category": "餐饮",
+  "description": "测试非法金额",
+  "paymentMethod": "支付宝"
+}
+
+### 1.测试分类为 null
+
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": 18.50,
+  "type": "EXPENSE",
+  "category": null,
+  "description": "测试分类",
+  "paymentMethod": "支付宝"
+}
+
+### 2.测试分类为空字符串
+
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": 18.50,
+  "type": "EXPENSE",
+  "category": "",
+  "description": "测试分类",
+  "paymentMethod": "支付宝"
+}
+
+### 3.测试分类只有空格
+
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": 18.50,
+  "type": "EXPENSE",
+  "category": "   ",
+  "description": "测试分类",
+  "paymentMethod": "支付宝"
+}
