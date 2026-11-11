@@ -112,3 +112,41 @@ Content-Type: application/json
   "description": "测试分类",
   "paymentMethod": "支付宝"
 }
+
+### 测试全局异常处理：非法金额
+
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": -20,
+  "type": "EXPENSE",
+  "category": "餐饮",
+  "description": "测试异常处理",
+  "paymentMethod": "支付宝"
+}
+
+### 测试全局异常处理：非法分类
+
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": 18.50,
+  "type": "EXPENSE",
+  "category": "   ",
+  "description": "测试异常处理",
+  "paymentMethod": "支付宝"
+}
+
+### 测试：统一响应与全局异常处理
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": -50,
+  "category": "餐饮",
+  "description": "测试参数校验",
+  "paymentMethod": "支付宝",
+  "type": "EXPENSE"
+}
