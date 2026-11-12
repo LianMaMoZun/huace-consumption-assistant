@@ -1,8 +1,10 @@
 package com.huace.controller;
 
+import com.huace.common.ApiResponse;
 import com.huace.entity.ConsumptionRecord;
 import com.huace.service.ConsumptionRecordService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,31 +30,34 @@ public class ConsumptionRecordController {
 
     //新增消费记录
     @PostMapping
-    public ConsumptionRecord create(
-            @Valid @RequestBody ConsumptionRecord record) {
-        /*@Valid 作用是：告诉 Spring MVC，对接收到的 ConsumptionRecord 对象执行 Bean Validation 校验。
+    public ResponseEntity<ApiResponse<ConsumptionRecord>> create(@Valid @RequestBody ConsumptionRecord record) {
+        /*外层泛型决定 HTTP 响应体是什么类型。内层泛型决定统一响应对象的 data 是什么类型。
+        @Valid 作用是：告诉 Spring MVC，对接收到的 ConsumptionRecord 对象执行 Bean Validation 校验。
             如果校验失败，就会阻止请求继续进入正常的 Controller 方法处理流程。
             @Valid 类似于触发器，要求 Spring 执行@NotNull @Positive这些规则。
           @RequestBody ：Spring MVC 会通过消息转换器调用 Jackson，把 JSON 转换成 Java 对象。*/
 
-        return recordService.createRecord(record);
-        /*返回的对象不仅包含用户提交的数据，还包含数据库生成的 ID 和 Service 补充的时间。
-          所以，新增方法的return语句，是为了让客户端知道这笔数据最终保存成了什么样子。
-          假如用void 不返回对象，不代表不保存数据。但是这样有一个问题：用户虽然成功新增了数据，却不知道数据库给这笔记录分配了什么 ID，
-          也无法直接获得最终保存的数据。*/
+        // 1. 调用 Service 新增消费记录
+        ConsumptionRecord createdRecord = recordService.createRecord(record);
+
+        // 2. 返回统一成功响应
+        return ResponseEntity.ok(ApiResponse.success(createdRecord));
+        /*返回 HTTP 200，并将统一响应对象放进响应体。*/
     }
 
     // 查询全部消费记录
     @GetMapping
-    public List<ConsumptionRecord> getAll() {
+    public ResponseEntity<ApiResponse<List<ConsumptionRecord>>> getAll() {
 
-        return recordService.getAllRecords();
+        List<ConsumptionRecord> records = recordService.getAllRecords();
+
+        return ResponseEntity.ok(ApiResponse.success(records));
+        /*返回 HTTP 200，并将统一响应对象放进响应体。*/
     }
 
     // 根据 ID 查询单条消费记录
     @GetMapping("/{id}")
-    public ResponseEntity<ConsumptionRecord> getById(
-            @PathVariable Long id) {
+    public ResponseEntity<ApiResponse<ConsumptionRecord>> getById(@PathVariable Long id) {
         /*@PathVariable:Spring MVC 注解，提取 URL 路径中的变量   @PathVariable 可以让 URL 中的 1 自动传入 Java 方法的 id 参数。
          Spring MVC 会把 URL 中的 "1" 转换成 Long 类型的值，然后传给 getById() 方法。*/
 
@@ -62,22 +67,25 @@ public class ConsumptionRecordController {
         /*isEmpty() 是 Java Optional 提供的方法。意思是：判断 Optional 中是否没有值。
         - 如果为空：返回 true。
         - 如果有值：返回 false。*/
-            return ResponseEntity.notFound().build();
-            /*ResponseEntity 表示一个 HTTP 响应，可以指定状态码、响应头和响应体     .notFound() 选择 HTTP 404 Not Found 状态
-              .build()	构建不含响应体的响应对象*/
+            ApiResponse<ConsumptionRecord> errorResponse = ApiResponse.failure("未找到对应的消费记录");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+            /*  ResponseEntity 表示一个 HTTP 响应，可以指定状态码、响应头和响应体
+                HttpStatus.NOT_FOUND :是 Spring 提供的 HTTP 状态码枚举值，代表：404 Not Found
+                ResponseEntity.status(...) :作用是指定 HTTP 响应的状态码。
+                .body(errorResponse) :将刚刚创建的统一失败响应对象放入 HTTP 响应体。
+            */
         }
 
-        return ResponseEntity.ok(result.get());
-        /*result.get()是 Java Optional 的方法。作用是：从 Optional 中取出它包含的实际对象。
+        return ResponseEntity.ok(ApiResponse.success(result.get()));
+        /*result.get()是 Java Optional 的方法。作用是：从 Optional 中取出实际的 ConsumptionRecord 对象。
           ResponseEntity.ok(...)它是 Spring 提供的方法。作用是构建一个：- HTTP 状态码为 200 ; OK- 响应体包含指定数据的响应。
           查询成功，把这条消费记录作为 HTTP 响应体返回给客户端。随后 Spring MVC 会通过 Jackson 将消费记录对象转换成 JSON。*/
     }
 
     //修改消费记录
     @PutMapping("/{id}")
-    public ResponseEntity<ConsumptionRecord> update(
-            @PathVariable Long id,
-            @Valid @RequestBody ConsumptionRecord record) {
+    public ResponseEntity<ApiResponse<ConsumptionRecord>> update(
+            @PathVariable Long id, @Valid @RequestBody ConsumptionRecord record) {
 
         // 1. 调用 Service 的 updateRecord()
         Optional<ConsumptionRecord> updatedRecord = recordService.updateRecord(id, record);
@@ -86,21 +94,21 @@ public class ConsumptionRecordController {
         /*isEmpty() 是 Java Optional 提供的方法。意思是：判断 Optional 中是否没有值。
         - 如果为空：返回 true。
         - 如果有值：返回 false。*/
-            return ResponseEntity.notFound().build();
-            /*ResponseEntity 表示一个 HTTP 响应，可以指定状态码、响应头和响应体     .notFound() 选择 HTTP 404 Not Found 状态
-              .build()	构建不含响应体的响应对象*/
+            ApiResponse<ConsumptionRecord> errorResponse = ApiResponse.failure("未找到对应的消费记录，无法完成修改");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+            /*ResponseEntity 表示一个 HTTP 响应，可以指定状态码、响应头和响应体    */
         }
-        return ResponseEntity.ok(updatedRecord.get());
+        return ResponseEntity.ok(ApiResponse.success(updatedRecord.get()));
     }
 
     //删除消费记录
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
         boolean deleted = recordService.deleteRecord(id);
-        if(deleted) {
-            return ResponseEntity.noContent().build();  /*如果删除成功，返回 HTTP 204。注意：204 表示操作成功，但是不返回响应体。*/
-        }
-        return ResponseEntity.notFound().build();  /*如果删除失败，返回 404*/
+        if(deleted)
+            return ResponseEntity.ok(ApiResponse.<Void>success(null));
+        ApiResponse<Void> errorResponse = ApiResponse.failure("未找到对应的消费记录，无法完成删除");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
     }
 
 }

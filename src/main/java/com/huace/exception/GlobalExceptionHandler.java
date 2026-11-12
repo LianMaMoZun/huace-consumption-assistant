@@ -34,4 +34,14 @@ public class GlobalExceptionHandler {
         /* ResponseEntity.badRequest() 表示返回 HTTP 400 Bad Request。
         .body() 是 Spring 的 ResponseEntity 提供的方法。作用是：把指定的对象设置为 HTTP 响应体。*/
     }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIllegalArgumentException(IllegalArgumentException ex) {
+
+        ApiResponse<Void> errorResponse = ApiResponse.failure(ex.getMessage());
+        /*因为我们在 Service 中抛出异常时，已经设置了错误信息：throw new IllegalArgumentException("消费类型不正确");
+          所以：ex.getMessage()就能获取：消费类型不正确。不需要再通过 getBindingResult() 获取。*/
+
+        return ResponseEntity.badRequest().body(errorResponse);
+    }
 }

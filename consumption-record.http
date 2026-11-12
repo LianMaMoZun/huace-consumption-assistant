@@ -150,3 +150,68 @@ Content-Type: application/json
   "paymentMethod": "支付宝",
   "type": "EXPENSE"
 }
+
+### 测试统一成功响应
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": 42.00,
+  "category": "餐饮",
+  "description": "统一响应成功测试",
+  "paymentMethod": "支付宝",
+  "type": "EXPENSE"
+}
+
+### 测试统一响应：查询全部消费记录
+GET http://localhost:8080/api/records
+
+### 测试统一响应：查询存在的消费记录
+GET http://localhost:8080/api/records/2
+
+### 测试统一响应：查询不存在的消费记录
+GET http://localhost:8080/api/records/999
+
+### 测试统一响应：修改消费记录
+PUT http://localhost:8080/api/records/2
+Content-Type: application/json
+
+{
+  "amount": 55.00,
+  "category": "餐饮",
+  "description": "统一响应修改测试",
+  "paymentMethod": "微信支付",
+  "type": "EXPENSE"
+}
+
+### 测试统一响应：修改不存在的消费记录
+PUT http://localhost:8080/api/records/999
+Content-Type: application/json
+
+{
+  "amount": 55.00,
+  "category": "餐饮",
+  "description": "不存在记录测试",
+  "paymentMethod": "微信支付",
+  "type": "EXPENSE"
+}
+
+### 测试统一响应：删除消费记录
+DELETE http://localhost:8080/api/records/2
+
+### 测试统一响应：删除不存在的消费记录
+DELETE http://localhost:8080/api/records/2
+
+throw new IllegalArgumentException("消费类型不正确");
+
+### 测试全局异常处理：非法消费类型
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": 50.00,
+  "category": "餐饮",
+  "description": "非法消费类型测试",
+  "paymentMethod": "微信支付",
+  "type": "OTHER"
+}
