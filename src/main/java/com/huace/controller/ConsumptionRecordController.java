@@ -4,6 +4,10 @@ import com.huace.common.ApiResponse;
 import com.huace.entity.ConsumptionRecord;
 import com.huace.service.ConsumptionRecordService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -53,6 +57,61 @@ public class ConsumptionRecordController {
 
         return ResponseEntity.ok(ApiResponse.success(records));
         /*返回 HTTP 200，并将统一响应对象放进响应体。*/
+    }
+
+    // 分页查询消费记录
+    @GetMapping(params = {"page", "size"})
+    /* 表示这个方法匹配带有 page 和 size 两个查询参数的 GET 请求。*/
+    public ResponseEntity<ApiResponse<Page<ConsumptionRecord>>> getPage(
+            @RequestParam("page") int page,
+            @RequestParam("size") int size,
+            @RequestParam(value = "type", required = false) String type) {
+        /* @RequestParam("page") int page ：从 URL 的查询参数中提取值。
+           @PathVariable Long id ：从 URL 路径中提取参数
+               对比一下： @RequestParam	/api/records?page=2	page = 2
+                        @PathVariable	/api/records/5	id = 5
+           value = "type"	指定从 URL 中读取名为 type 的参数
+           required = false ：表示 type 不是必填参数，但只表示参数可以缺省，并不代表 type 可以是任意非法值。
+                如果请求没有包含 type：GET /api/records?page=0&size=10。那么 type 默认是 null。
+           后面的String type 是形参，接收value的值。
+                流程是 ： 1.HTTP 请求 ： ?type=EXPENSE
+                         2. Spring MVC 读取 value = "type"，寻找 URL 中名称为 type 的参数
+                         3.赋值给 Java 形参 ：String type = "EXPENSE";*/
+
+        // 限制单页查询的最大记录数量
+        if (size > 100) {
+            throw new IllegalArgumentException("每页最多只能查询100条消费记录");
+        }
+
+        // 校验消费类型是否合法
+        if (type != null && !"EXPENSE".equals(type) && !"INCOME".equals(type)) {
+            /*  !"EXPENSE".equals(type) 而不是： !type.equals("EXPENSE")
+                    把固定字符串放在前面，即使 type 为 null，调用 .equals() 也不会产生空指针异常。*/
+
+            throw new IllegalArgumentException("消费类型只能是EXPENSE或INCOME");
+        }
+
+        // 1. 根据前端传来的页码和每页数量，创建分页请求对象
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "transactionTime"));
+        /* PageRequest 是 Spring Data 提供的分页请求实现类。PageRequest.of() 根据页码和每页数量创建一个 Pageable 对象。
+           Spring Data 提供了 Sort 类，用于指定排序规则。
+              Sort.by()	：创建排序规则  Sort.Direction.DESC ：降序，从大到小  "transactionTime" ：按交易时间属性排序
+              DESC 理解为 Descending（降序）。相反，ASC 是 Ascending（升序）。  */
+
+        // 2. 调用 Service 的分页查询方法
+        Page<ConsumptionRecord> result;
+
+        if (type == null) {
+            // 没有指定类型：查询全部记录
+            result = recordService.getAllRecords(pageable);
+
+        } else {
+            // 指定了类型：按收入或支出筛选
+            result = recordService.getRecordsByType(type, pageable);
+        }
+
+        // 3. 返回统一响应
+        return ResponseEntity.ok(ApiResponse.success(result));
     }
 
     // 根据 ID 查询单条消费记录
@@ -110,5 +169,6 @@ public class ConsumptionRecordController {
         ApiResponse<Void> errorResponse = ApiResponse.failure("未找到对应的消费记录，无法完成删除");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
     }
+
 
 }

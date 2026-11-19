@@ -216,3 +216,41 @@ Content-Type: application/json
   "type": "OTHER"
 }
 
+### 测试分页查询消费记录
+GET http://localhost:8080/api/records?page=0&size=3
+
+### 分页测试：新增第一笔消费记录
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": 18.50,
+  "type": "EXPENSE",
+  "category": "购物",
+  "description": "鼠标",
+  "paymentMethod": "微信支付"
+}
+
+### 第 1 页
+GET http://localhost:8080/api/records?page=0&size=3
+
+### 第 2 页
+GET http://localhost:8080/api/records?page=1&size=3
+
+### 测试非法分页参数：负数页码
+GET http://localhost:8080/api/records?page=-1&size=3
+
+### 测试非法分页参数：每页数量为0
+GET http://localhost:8080/api/records?page=0&size=0
+
+### 测试每页数量超过限制
+GET http://localhost:8080/api/records?page=0&size=101
+
+### 查询所有支出记录
+GET http://localhost:8080/api/records?page=0&size=10&type=EXPENSE
+
+### 查询所有收入记录
+GET http://localhost:8080/api/records?page=0&size=10&type=INCOME
+
+### 测试非法消费类型
+GET http://localhost:8080/api/records?page=0&size=10&type=UNKNOWN

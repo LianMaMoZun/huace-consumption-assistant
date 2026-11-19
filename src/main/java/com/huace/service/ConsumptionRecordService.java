@@ -2,6 +2,8 @@ package com.huace.service;
 
 import com.huace.entity.ConsumptionRecord;
 import com.huace.repository.ConsumptionRecordRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -60,6 +62,25 @@ public class ConsumptionRecordService {
         如果数据库中没有任何消费记录，findAll() 会返回一个空的 List，而不是 null。*/
 
         return recordRepository.findAll();
+    }
+
+    // 分页查询消费记录
+    public Page<ConsumptionRecord> getAllRecords(Pageable pageable) {
+        /* Page<T>	分页查询结果	查到了哪些记录、总共多少条、多少页
+           Pageable	分页请求参数	我要查第几页、每页几条、按什么排序
+                Controller 把分页参数（比如 page=0 和 size=10 ）封装为 Pageable 对象*/
+
+        // 调用 Repository 的分页查询方法
+        return recordRepository.findAll(pageable);
+        /* 返回的 recordRepository.findAll(pageable) 是一个包含页码、每页数量、排序要求的 Page<ConsumptionRecord>类型的对象。*/
+    }
+
+    // 根据消费类型分页查询
+    public Page<ConsumptionRecord> getRecordsByType(
+            String type, Pageable pageable) {
+
+        // 调用 Repository 的 findByType() 方法
+        return recordRepository.findByType(type, pageable);
     }
 
     // 根据 ID 查询单条消费记录
@@ -146,5 +167,4 @@ public class ConsumptionRecordService {
         }
         return false;
     }
-
 }
