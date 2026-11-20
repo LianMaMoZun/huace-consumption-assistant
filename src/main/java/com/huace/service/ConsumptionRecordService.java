@@ -83,6 +83,22 @@ public class ConsumptionRecordService {
         return recordRepository.findByType(type, pageable);
     }
 
+    // 根据消费分类分页查询
+    public Page<ConsumptionRecord> getRecordsByCategory(
+            String category, Pageable pageable) {
+
+        // 在这里调用 Repository 的分类查询方法
+        return recordRepository.findByCategory(category, pageable);
+    }
+
+    // 根据消费类型和分类组合分页查询
+    public Page<ConsumptionRecord> getRecordsByTypeAndCategory(
+            String type, String category, Pageable pageable) {
+
+        // 在这里调用 Repository 的组合查询方法
+        return recordRepository.findByTypeAndCategory(type, category, pageable);
+    }
+
     // 根据 ID 查询单条消费记录
     public Optional<ConsumptionRecord> getRecordById(Long id) {
     /*Optional<ConsumptionRecord>：返回一个可能包含消费记录的 Optional。Java 使用 Optional 来表达这种可能存在、也可能不存在的结果。

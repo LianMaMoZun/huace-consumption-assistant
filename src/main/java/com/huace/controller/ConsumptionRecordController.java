@@ -65,7 +65,8 @@ public class ConsumptionRecordController {
     public ResponseEntity<ApiResponse<Page<ConsumptionRecord>>> getPage(
             @RequestParam("page") int page,
             @RequestParam("size") int size,
-            @RequestParam(value = "type", required = false) String type) {
+            @RequestParam(value = "type", required = false) String type,
+            @RequestParam(value = "category", required = false) String category) {
         /* @RequestParam("page") int page ：从 URL 的查询参数中提取值。
            @PathVariable Long id ：从 URL 路径中提取参数
                对比一下： @RequestParam	/api/records?page=2	page = 2
@@ -101,13 +102,26 @@ public class ConsumptionRecordController {
         // 2. 调用 Service 的分页查询方法
         Page<ConsumptionRecord> result;
 
-        if (type == null) {
-            // 没有指定类型：查询全部记录
+        if (type == null && category == null) {
+
+            // ① 两个参数都没有：查询全部
             result = recordService.getAllRecords(pageable);
 
-        } else {
-            // 指定了类型：按收入或支出筛选
+        } else if (type != null && category == null) {
+
+            // ② 只有 type：按收入/支出类型查询
             result = recordService.getRecordsByType(type, pageable);
+
+        } else if (type == null && category != null) {
+
+            // ③ 只有 category：按分类查询
+            result = recordService.getRecordsByCategory(category, pageable);
+
+        } else {
+
+            // ④ 两个参数都有：组合查询
+            result = recordService.getRecordsByTypeAndCategory(type, category , pageable);
+
         }
 
         // 3. 返回统一响应
