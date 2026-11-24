@@ -4,6 +4,10 @@ import com.huace.entity.ConsumptionRecord;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.math.BigDecimal;
 
 public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRecord, Long> {
     /* JpaRepository 是 Spring Data JPA 提供的一个接口。它已经定义了大量常用的数据库操作方法。
@@ -27,5 +31,23 @@ public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRe
     Page<ConsumptionRecord> findByTypeAndCategory(String type, String category, Pageable pageable);
     /* Spring Data JPA 会根据方法名生成相应的查询逻辑。含义就是：根据 type 和 category 两个条件同时查询记录。*/
 
+    // 根据消费类型统计总金额
+    @Query("SELECT COALESCE(SUM(r.amount), 0) FROM ConsumptionRecord r WHERE r.type = :type")
+    /* @Query ：指定自定义查询语句。
+            默认使用 JPQL。JPQL 全称为 Java Persistence Query Language，即 Java 持久化查询语言。
+            它的语法与 SQL 非常相似，但查询的是 Java 实体及其属性，而不是直接使用数据库表名和字段名。
+       r.type ：ConsumptionRecord 实体中的 type 属性
+       :type  是JPQL 中的命名参数。为什么使用 :type，而不是直接写 EXPENSE？因为我们希望一个方法同时满足收入和支出的统计需求，避免重复编写两个查询方法。
+       冒号 : 是 JPQL 中声明命名参数的语法标记。
+       SUM() ：是SQL 提供的一个聚合函数。作用是对符合条件的记录中，某个字段的数值进行求和。
+       COALESCE() ：是 SQL 提供的函数，作用是：按照参数顺序，返回第一个不为 NULL 的值。如果所有参数都是 NULL，则返回 NULL。
+       FROM ConsumptionRecord r ：在声明别名。
+            这是 JPQL 语言规定的语法：FROM 实体类名称 别名   。也可以显式使用 AS：FROM ConsumptionRecord AS r*/
 
+    BigDecimal sumAmountByType(@Param("type") String type);
+    /* BigDecimal	返回统计后的总金额。（因为我们现在查询的不是消费记录对象，而是所有符合条件的消费记录的金额之和。）
+       sumAmountByType	自定义方法名称
+    @Param("type")	：告诉 Spring Data JPA：把后面 Java 形参接收到的值，绑定到 JPQL 中名为 :type 的参数上。
+    String type	接收收入或支出类型
+    */
 }

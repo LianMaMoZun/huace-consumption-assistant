@@ -254,3 +254,15 @@ GET http://localhost:8080/api/records?page=0&size=10&type=INCOME
 
 ### 测试非法消费类型
 GET http://localhost:8080/api/records?page=0&size=10&type=UNKNOWN
+
+### 按餐饮分类分页查询
+GET http://localhost:8080/api/records?page=0&size=10&category=餐饮
+
+### 查询餐饮分类中的支出记录
+GET http://localhost:8080/api/records?page=0&size=10&type=EXPENSE&category=餐饮
+
+### 测试组合筛选：餐饮分类中的收入
+GET http://localhost:8080/api/records?page=0&size=10&type=INCOME&category=餐饮
+
+### 测试空分类
+GET http://localhost:8080/api/records?page=0&size=10&category=

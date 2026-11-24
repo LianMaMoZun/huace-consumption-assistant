@@ -92,6 +92,16 @@ public class ConsumptionRecordController {
             throw new IllegalArgumentException("消费类型只能是EXPENSE或INCOME");
         }
 
+        // 校验消费分类不能是空白字符串
+        if (category != null) {
+
+            category = category.strip();  /*strip()：删除字符串最前面和最后面的空白字符，但保留字符串中间的内容。*/
+
+            if (category.isEmpty()) {
+                throw new IllegalArgumentException("消费分类不能为空");
+            }
+        }
+
         // 1. 根据前端传来的页码和每页数量，创建分页请求对象
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "transactionTime"));
         /* PageRequest 是 Spring Data 提供的分页请求实现类。PageRequest.of() 根据页码和每页数量创建一个 Pageable 对象。
