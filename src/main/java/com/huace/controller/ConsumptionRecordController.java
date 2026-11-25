@@ -1,6 +1,8 @@
 package com.huace.controller;
 
 import com.huace.common.ApiResponse;
+import com.huace.dto.CategoryStatisticsDTO;
+import com.huace.dto.ConsumptionStatisticsDTO;
 import com.huace.entity.ConsumptionRecord;
 import com.huace.service.ConsumptionRecordService;
 import jakarta.validation.Valid;
@@ -192,6 +194,24 @@ public class ConsumptionRecordController {
             return ResponseEntity.ok(ApiResponse.<Void>success(null));
         ApiResponse<Void> errorResponse = ApiResponse.failure("未找到对应的消费记录，无法完成删除");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+    }
+
+    // 获取收支统计结果
+    @GetMapping("/statistics")
+    public ResponseEntity<ApiResponse<ConsumptionStatisticsDTO>> getStatistics() {
+
+        ConsumptionStatisticsDTO statistics = recordService.getStatistics();
+
+        return ResponseEntity.ok(ApiResponse.success(statistics));
+    }
+
+    // 获取各分类的支出统计结果
+    @GetMapping("/statistics/categories")
+    public ResponseEntity<ApiResponse<List<CategoryStatisticsDTO>>> getExpenseStatisticsByCategory() {
+
+        List<CategoryStatisticsDTO> statistics = recordService.getExpenseStatisticsByCategory();
+
+        return ResponseEntity.ok(ApiResponse.success(statistics));
     }
 
 

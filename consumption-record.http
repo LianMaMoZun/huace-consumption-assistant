@@ -266,3 +266,9 @@ GET http://localhost:8080/api/records?page=0&size=10&type=INCOME&category=餐饮
 
 ### 测试空分类
 GET http://localhost:8080/api/records?page=0&size=10&category=
+
+### 获取收支统计结果
+GET http://localhost:8080/api/records/statistics
+
+### 获取各消费分类的支出统计
+GET http://localhost:8080/api/records/statistics/categories

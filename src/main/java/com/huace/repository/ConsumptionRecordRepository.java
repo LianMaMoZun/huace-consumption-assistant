@@ -1,5 +1,6 @@
 package com.huace.repository;
 
+import com.huace.dto.CategoryStatisticsDTO;
 import com.huace.entity.ConsumptionRecord;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -8,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRecord, Long> {
     /* JpaRepository 是 Spring Data JPA 提供的一个接口。它已经定义了大量常用的数据库操作方法。
@@ -21,7 +23,7 @@ public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRe
         返回的 Page<ConsumptionRecord> 则包含符合条件的当前页记录，以及分页统计信息。
         为什么只声明方法，不需要写方法体就能查询数据库？
            因为Spring Data JPA 会根据方法名称解析查询条件，并在运行时为接口提供实现。可以理解成让数据库执行类似下面的查询：
-           SELECT * FROM consumption_records WHERE type = 'EXPENSE';
+           SELECT * FROM consumption_records WHERE record_type = 'EXPENSE';
            实际执行时，Spring Data JPA 还会结合 Pageable 生成分页、排序所需的 SQL。 */
 
     //按消费具体分类分页查询
@@ -50,4 +52,24 @@ public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRe
     @Param("type")	：告诉 Spring Data JPA：把后面 Java 形参接收到的值，绑定到 JPQL 中名为 :type 的参数上。
     String type	接收收入或支出类型
     */
+
+    // 按消费分类统计支出金额及消费次数
+    @Query("""
+        SELECT NEW com.huace.dto.CategoryStatisticsDTO(r.category,SUM(r.amount),COUNT(r))
+        FROM ConsumptionRecord r
+        WHERE r.type = 'EXPENSE'
+        GROUP BY r.category
+        ORDER BY SUM(r.amount) DESC
+        """)
+    /*  """是 Java 的文本块（Text Block）语法。无需多次手动用 +""+ 进行拼接注意：文本块开始的三个双引号后面必须换行。
+        构造器表达式，也属于 DTO 投影查询的一种方式。基本语法：SELECT NEW 完整类名(参数1, 参数2, 参数3) FROM 实体名称 别名
+            注意，并不是 MySQL 在创建 Java 对象，而是 Hibernate 获取数据库查询结果之后，根据构造器表达式创建 DTO。
+            构造器表达式有四个使用条件：
+                - 必须使用 DTO 的完整类名，例如 com.huace.dto.CategoryStatisticsDTO。
+                - DTO 必须具有与查询表达式相匹配的构造方法。
+                - 查询参数的数量、顺序和类型必须与构造方法匹配。
+                - 每个分组对应一个 DTO 对象，多组结果可以通过 List 返回。*/
+    List<CategoryStatisticsDTO> getExpenseStatisticsByCategory();
+    /* Repository 如何直接返回 List？这次不需要我们自己编写循环，也不需要手动调用 new CategoryStatisticsDTO()。
+       MySQL 返回四行统计结果,Hibernate根据 SELECT NEW 调用构造方法,创建四个 DTO 对象,之后Spring Data JPA 返回查询结果List<CategoryStatisticsDTO>*/
 }

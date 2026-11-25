@@ -1,5 +1,7 @@
 package com.huace.service;
 
+import com.huace.dto.CategoryStatisticsDTO;
+import com.huace.dto.ConsumptionStatisticsDTO;
 import com.huace.entity.ConsumptionRecord;
 import com.huace.repository.ConsumptionRecordRepository;
 import org.springframework.data.domain.Page;
@@ -182,5 +184,28 @@ public class ConsumptionRecordService {
             return true;
         }
         return false;
+    }
+
+    // 获取收支统计结果
+    public ConsumptionStatisticsDTO getStatistics() {
+
+        // 统计总收入
+        BigDecimal totalIncome = recordRepository.sumAmountByType("INCOME");
+
+        // 统计总支出
+        BigDecimal totalExpense = recordRepository.sumAmountByType("EXPENSE");
+
+        // 计算收支结余
+        BigDecimal balance = totalIncome.subtract(totalExpense);
+
+        // 封装并返回统计结果
+        return new ConsumptionStatisticsDTO(totalIncome, totalExpense, balance);
+        /*  a.subtract(b);相当于a-b */
+    }
+
+    // 按消费分类统计支出
+    public List<CategoryStatisticsDTO> getExpenseStatisticsByCategory() {
+
+        return recordRepository.getExpenseStatisticsByCategory();
     }
 }
