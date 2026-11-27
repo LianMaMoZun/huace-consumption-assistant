@@ -272,3 +272,27 @@ GET http://localhost:8080/api/records/statistics
 
 ### 获取各消费分类的支出统计
 GET http://localhost:8080/api/records/statistics/categories
+
+### 统计2026年11月的收支
+GET http://localhost:8080/api/records/statistics/range?startDate=2026-11-01&endDate=2026-11-30
+
+### 统计11月19日当天的收支
+GET http://localhost:8080/api/records/statistics/range?startDate=2026-11-19&endDate=2026-11-19
+
+### 统计11月26日当天的收支
+GET http://localhost:8080/api/records/statistics/range?startDate=2026-11-26&endDate=2026-11-26
+
+### 开始日期晚于结束日期
+GET http://localhost:8080/api/records/statistics/range?startDate=2026-11-30&endDate=2026-11-01
+
+### 测试一：11月份分类支出统计
+GET http://localhost:8080/api/records/statistics/categories/range?startDate=2026-11-01&endDate=2026-11-30
+
+### 测试二：没有支出记录的日期
+GET http://localhost:8080/api/records/statistics/categories/range?startDate=2026-11-26&endDate=2026-11-26
+
+### 测试三：非法日期范围
+GET http://localhost:8080/api/records/statistics/categories/range?startDate=2026-11-30&endDate=2026-11-01
+
+### 获取本月收支统计
+GET http://localhost:8080/api/records/statistics/monthly

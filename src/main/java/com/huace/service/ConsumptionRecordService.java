@@ -9,7 +9,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 
@@ -207,5 +209,80 @@ public class ConsumptionRecordService {
     public List<CategoryStatisticsDTO> getExpenseStatisticsByCategory() {
 
         return recordRepository.getExpenseStatisticsByCategory();
+    }
+
+    // 根据日期范围获取收支统计结果
+    public ConsumptionStatisticsDTO getStatisticsByDateRange(
+            LocalDate startDate, LocalDate endDate) {
+
+        // 1. 校验日期是否为空
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("开始日期和结束日期不能为空");
+        }
+
+        // 2. 校验日期范围是否合法
+        if (startDate.isAfter(endDate)) {
+            /* isAfter() 用于判断一个日期是否晚于另一个日期。*/
+            throw new IllegalArgumentException("开始日期不能晚于结束日期");
+        }
+
+        // 3. 将日期转换为左闭右开的时间范围
+        LocalDateTime startTime = startDate.atStartOfDay();
+        /* atStartOfDay() 是 LocalDate 提供的实例方法，用于将日期转换为当天零点的 LocalDateTime 对象。*/
+
+        LocalDateTime endTime = endDate.plusDays(1).atStartOfDay();
+        /* plusDays() 用于在原有日期的基础上增加指定天数。Java 会自动处理跨月、跨年以及闰年等情况，不需要我们自己判断每个月有多少天。*/
+
+        // 4. 统计总收入
+        BigDecimal totalIncome = recordRepository.sumAmountByTypeAndTimeRange("INCOME", startTime, endTime);
+
+        // 5. 统计总支出
+        BigDecimal totalExpense = recordRepository.sumAmountByTypeAndTimeRange("EXPENSE", startTime, endTime);
+
+        // 6. 计算收支结余
+        BigDecimal balance = totalIncome.subtract(totalExpense);
+
+        // 7. 封装并返回统计结果
+        return new ConsumptionStatisticsDTO(totalIncome, totalExpense, balance);
+    }
+
+    // 根据日期范围获取分类支出统计
+    public List<CategoryStatisticsDTO> getExpenseStatisticsByCategoryAndDateRange(LocalDate startDate, LocalDate endDate) {
+
+        // 校验日期是否为空
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("开始日期和结束日期不能为空");
+        }
+
+        // 校验日期范围是否合法
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException("开始日期不能晚于结束日期");
+        }
+
+        // 转换为左闭右开的时间范围
+        LocalDateTime startTime = startDate.atStartOfDay();
+
+        LocalDateTime endTime = endDate.plusDays(1).atStartOfDay();
+
+        // 返回分类统计结果
+        return recordRepository.getExpenseStatisticsByCategoryAndTimeRange(startTime, endTime);
+    }
+
+    // 获取本月收支统计
+    public ConsumptionStatisticsDTO getMonthlyStatistics() {
+
+        // 获取当前年月
+        YearMonth currentMonth = YearMonth.now();
+
+        // 获取本月第一天
+        LocalDate startDate = currentMonth.atDay(1);
+        /* atDay(1) 表示获取该月份的第一天，返回 LocalDate 对象。*/
+
+        // 获取本月最后一天
+        LocalDate endDate = currentMonth.atEndOfMonth();
+        /* atEndOfMonth()：获取该月最后一天。Java 会自动判断该月份有多少天，包括闰年的情况。*/
+
+        // 复用已有的日期范围统计方法
+        return getStatisticsByDateRange(startDate, endDate);
     }
 }

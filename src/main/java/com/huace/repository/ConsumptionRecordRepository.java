@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRecord, Long> {
@@ -72,4 +73,33 @@ public interface ConsumptionRecordRepository extends JpaRepository<ConsumptionRe
     List<CategoryStatisticsDTO> getExpenseStatisticsByCategory();
     /* Repository 如何直接返回 List？这次不需要我们自己编写循环，也不需要手动调用 new CategoryStatisticsDTO()。
        MySQL 返回四行统计结果,Hibernate根据 SELECT NEW 调用构造方法,创建四个 DTO 对象,之后Spring Data JPA 返回查询结果List<CategoryStatisticsDTO>*/
+
+    // 根据消费类型和时间范围统计总金额
+    @Query("""
+        SELECT COALESCE(SUM(r.amount), 0)
+        FROM ConsumptionRecord r
+        WHERE r.type = :type
+        AND r.transactionTime >= :startTime
+        AND r.transactionTime < :endTime
+        """)
+    BigDecimal sumAmountByTypeAndTimeRange(
+            @Param("type") String type,
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime);
+
+    // 按时间范围统计各消费分类的支出金额及次数
+    @Query("""
+        SELECT NEW com.huace.dto.CategoryStatisticsDTO(r.category,SUM(r.amount),COUNT(r))
+        FROM ConsumptionRecord r
+        WHERE r.type = 'EXPENSE'
+        AND r.transactionTime >= :startTime
+        AND r.transactionTime < :endTime
+        GROUP BY r.category
+        ORDER BY SUM(r.amount) DESC
+        """)
+    List<CategoryStatisticsDTO> getExpenseStatisticsByCategoryAndTimeRange(
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime);
+            /* 在 Spring Data JPA 中，@Param 用于将 Repository 方法的形参绑定到 JPQL 或原生 SQL 查询语句中的命名参数。
+               @RequestParam 是 Spring MVC 提供的注解，用于将 HTTP 请求参数绑定到 Controller 方法的形参上。*/
 }

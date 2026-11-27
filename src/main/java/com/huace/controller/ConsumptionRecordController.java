@@ -10,10 +10,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -214,5 +216,44 @@ public class ConsumptionRecordController {
         return ResponseEntity.ok(ApiResponse.success(statistics));
     }
 
+    // 根据日期范围获取收支统计结果
+    @GetMapping("/statistics/range")
+    public ResponseEntity<ApiResponse<ConsumptionStatisticsDTO>> getStatisticsByDateRange(
+
+            @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+            /* @RequestParam("startDate") :接收 HTTP 请求中的 startDate 参数
+               @DateTimeFormat 是 Spring 提供的日期时间格式化注解，指定日期时间数据的解析和格式化规则。将 HTTP 请求中的日期字符串转换成 Java 日期对象。
+               iso = DateTimeFormat.ISO.DATE :使用 ISO 日期格式，例如 2026-11-01。ISO 是国际标准化组织的英文简称。
+                    Spring 提供了以下几种常用的 ISO 日期时间格式：
+                        ISO.DATE	2026-11-01
+                        ISO.TIME	14:30:00
+                        ISO.DATE_TIME	2026-11-01T14:30:00 */
+
+        ConsumptionStatisticsDTO statistics = recordService.getStatisticsByDateRange(startDate, endDate);
+
+        return ResponseEntity.ok(ApiResponse.success(statistics));
+    }
+
+    // 根据日期范围获取分类支出统计
+    @GetMapping("/statistics/categories/range")
+    public ResponseEntity<ApiResponse<List<CategoryStatisticsDTO>>> getExpenseStatisticsByCategoryAndDateRange(
+
+            @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+
+        List<CategoryStatisticsDTO> statistics = recordService.getExpenseStatisticsByCategoryAndDateRange(startDate, endDate);
+
+        return ResponseEntity.ok(ApiResponse.success(statistics));
+    }
+
+    // 获取本月收支统计
+    @GetMapping("/statistics/monthly")
+    public ResponseEntity<ApiResponse<ConsumptionStatisticsDTO>> getMonthlyStatistics() {
+
+        ConsumptionStatisticsDTO statistics = recordService.getMonthlyStatistics();
+
+        return ResponseEntity.ok(ApiResponse.success(statistics));
+    }
 
 }
