@@ -32,6 +32,14 @@ public class MonthlyBudget {
     @NotNull(message = "预算年份不能为空")
     @Column(name = "budget_year", nullable = false)
     private Integer budgetYear;
+    /* int 表示一个整数类型。是基本数据类型。默认值为0
+            若使用 int：即使用户没有填写，Java 也会自动赋予默认值：budgetMonth = 0;这样就无法通过 @NotNull 判断用户究竟有没有填写这个字段。
+            虽然 @Min(1) 仍然能够拦截0，但是它无法区分：-用户没有填写月份。 和 -用户主动填写了一个非法的0。
+       Integer 表示一个整数对象。是引用数据类型（包装类）。默认值为null
+            假设用户提交预算时，没有填写月份。若使用 Integer：那么没有赋值时：budgetMonth = null;
+            我们就可以通过：@NotNull(message = "预算月份不能为空")检查出来。
+       自动装箱：int 自动转换为 Integer。比如：int a = 2026; Integer b = a;
+       自动拆箱：Integer 自动转换为 int。比如：Integer c = 2026; int d = c;*/
 
     @NotNull(message = "预算月份不能为空")
     @Min(value = 1, message = "预算月份不能小于1") /* @Min :限制数值的最小值，包含边界值。*/

@@ -29,6 +29,37 @@ public class MonthlyBudgetService {
     // 设置月度预算，已有预算则更新
     public MonthlyBudget saveBudget(MonthlyBudget budget) {
 
+        // 判断预算对象是否为 null
+        if (budget == null) {
+            throw new IllegalArgumentException("预算不能为空");
+        }
+
+        // 禁止用户指定预算主键，避免非预期的数据更新
+        if (budget.getId() != null) {
+            throw new IllegalArgumentException("设置预算时不能指定主键ID");
+        }
+        /*
+         * 1. 新建的预算对象在未设置 ID 和未保存到数据库时，其 ID 为 null，保存到数据库时由数据库自动生成主键。
+         * 2. Service 根据年月判断新增或修改，Spring Data JPA 则根据ID决定持久化方式。比如ID为空时，认为其是新的实体。
+         * 3. 若用户通过一些手段提交非空 ID，可能导致 JPA 将其作为已有实体进行合并，从而产生非预期的数据更新。
+         */
+
+        // 复用公共方法校验年份和月份
+        validateYearAndMonth(budget.getBudgetYear(), budget.getBudgetMonth());
+
+        // 获取预算金额
+        BigDecimal amount = budget.getAmount();
+
+        // 判断预算金额是否为 null
+        if (amount == null) {
+            throw new IllegalArgumentException("预算金额不能为空");
+        }
+
+        // 判断预算金额是否大于0
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("预算金额必须大于0");
+        }
+
         Optional<MonthlyBudget> existingBudget = monthlyBudgetRepository.findByBudgetYearAndBudgetMonth(
                         budget.getBudgetYear(), budget.getBudgetMonth());
         /* 如果 Optional 中没有对象，直接调用 get() 会抛出 NoSuchElementException 异常。因此可以先判断再获取*/
@@ -52,8 +83,13 @@ public class MonthlyBudgetService {
     // 根据年份和月份查询月度预算
     public MonthlyBudget getBudget(Integer year, Integer month) {
     /* 这里不需要返回 Optional<MonthlyBudget>。因为 Repository 负责查询数据，而 Service 负责根据查询结果进行业务判断。*/
+
+        //参数校验
+        validateYearAndMonth(year, month);
+
         // 调用 Repository 查询预算
         Optional<MonthlyBudget> budget = monthlyBudgetRepository.findByBudgetYearAndBudgetMonth(year, month);
+
         // 使用 orElseThrow() 处理查询结果
         return budget.orElseThrow(() -> new IllegalArgumentException("该月份尚未设置预算"));
         /* orElseThrow() 的作用是：Optional 中存在对象：直接返回内部对象。 Optional 中不存在对象：抛出指定的异常。*/
@@ -64,6 +100,7 @@ public class MonthlyBudgetService {
 
         // 调用已有的 getBudget() 方法获取预算对象
         MonthlyBudget budget = getBudget(year, month);
+
         // 调用 Repository 的 delete() 方法删除预算
         monthlyBudgetRepository.delete(budget);
     }
@@ -118,5 +155,24 @@ public class MonthlyBudgetService {
         return getBudgetStatistics(year,month);
     }
 
+    // 校验预算年份和月份
+    private void validateYearAndMonth(Integer year, Integer month) {
+
+        // 判断年份是否为 null
+        if (year == null) {
+            throw new IllegalArgumentException("预算年份不能为空");
+        }
+
+        // 判断月份是否为 null
+        if (month == null) {
+            throw new IllegalArgumentException("预算月份不能为空");
+        }
+
+        // 判断月份是否在 1～12 之间
+        if (month < 1 || month > 12) {
+            /* 使用 Integer，依然可以正常进行：month < 1 month > 12  因为Java 会自动拆箱转换为int。*/
+            throw new IllegalArgumentException("预算月份必须在1～12之间");
+        }
+    }
 
 }
