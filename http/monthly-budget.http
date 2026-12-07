@@ -1,0 +1,196 @@
+### 01. 新增月度预算
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": 1500.00
+}
+
+### 02. 修改已有月份的预算
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": 2000.00
+}
+
+### 03. 查询指定月份的预算
+GET http://localhost:8080/api/budgets?year=2026&month=12
+
+### 04. 查询指定月份的预算统计
+GET http://localhost:8080/api/budgets/statistics?year=2026&month=12
+
+### 05. 添加预算统计测试支出
+POST http://localhost:8080/api/records
+Content-Type: application/json
+
+{
+  "amount": 1200.00,
+  "type": "EXPENSE",
+  "category": "购物",
+  "description": "月度预算统计专用测试数据",
+  "transactionTime": "2026-12-07T09:00:00",
+  "paymentMethod": "支付宝"
+}
+
+### 06. 修改测试支出，恰好达到预算
+PUT http://localhost:8080/api/records/8
+Content-Type: application/json
+
+{
+  "amount": 2000.00,
+  "type": "EXPENSE",
+  "category": "购物",
+  "description": "月度预算统计专用测试数据",
+  "transactionTime": "2026-12-07T09:00:00",
+  "paymentMethod": "支付宝"
+}
+
+### 07. 修改测试支出，超出预算
+PUT http://localhost:8080/api/records/8
+Content-Type: application/json
+
+{
+  "amount": 2500.00,
+  "type": "EXPENSE",
+  "category": "购物",
+  "description": "月度预算统计专用测试数据",
+  "transactionTime": "2026-12-07T09:00:00",
+  "paymentMethod": "支付宝"
+}
+
+### 08. 查询当前月份预算统计
+GET http://localhost:8080/api/budgets/statistics/monthly
+
+### 09. 删除指定月份的预算
+DELETE http://localhost:8080/api/budgets?year=2026&month=12
+
+### 10. 预算金额为 null
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": null
+}
+
+### 11. 预算金额为0
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": 0
+}
+
+### 12. 预算金额为负数
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": -100
+}
+
+### 13. 预算金额超过两位小数
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": 1500.256
+}
+
+### 14. 预算金额超过10位整数
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": 12345678901.25
+}
+
+### 15. 预算年份缺失
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetMonth": 12,
+  "amount": 1500
+}
+
+### 16. 预算月份缺失
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "amount": 1500
+}
+
+### 17. 预算月份为0
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 0,
+  "amount": 1500
+}
+
+### 18. 预算月份为13
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 13,
+  "amount": 1500
+}
+
+### 19. 查询预算时月份为0
+GET http://localhost:8080/api/budgets?year=2026&month=0
+
+### 20. 查询预算时月份为13
+GET http://localhost:8080/api/budgets?year=2026&month=13
+
+### 21. 查询预算时缺少年份
+GET http://localhost:8080/api/budgets?month=12
+
+### 22. 查询预算时缺少月份
+GET http://localhost:8080/api/budgets?year=2026
+
+### 23. 查询不存在的预算
+GET http://localhost:8080/api/budgets?year=2026&month=12
+
+### 24. 删除不存在的预算
+DELETE http://localhost:8080/api/budgets?year=2026&month=12
+
+### 25. 统计不存在的预算
+GET http://localhost:8080/api/budgets/statistics?year=2026&month=12
+
+### 26. 当前月份尚未设置预算
+GET http://localhost:8080/api/budgets/statistics/monthly
+
+### 27. 用户主动提交预算主键ID
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "id": 1,
+  "budgetYear": 2026,
+  "budgetMonth": 11,
+  "amount": 1500.00
+}
+
+### 28. 清理预算统计专用测试数据
+DELETE http://localhost:8080/api/records/8

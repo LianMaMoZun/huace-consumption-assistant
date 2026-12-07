@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -54,6 +55,21 @@ public class GlobalExceptionHandler {
           所以：ex.getMessage()就能获取：消费类型不正确。不需要再通过 getBindingResult() 获取。*/
 
         return ResponseEntity.badRequest().body(errorResponse);
+    }
+
+    // 处理必要请求参数缺失异常
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingParameterException(
+            MissingServletRequestParameterException ex) {
+
+        // 获取缺失的请求参数名称
+        String parameterName = ex.getParameterName();
+
+        // 构建异常提示信息
+        String message = "缺少必要请求参数：" + parameterName;
+
+        // 返回 HTTP 400 和统一失败响应
+        return ResponseEntity.badRequest().body(ApiResponse.failure(message));
     }
 
     // 处理其他未预期异常
