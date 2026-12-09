@@ -3,12 +3,14 @@ package com.huace.service;
 import com.huace.dto.AssetDTO;
 import com.huace.entity.Asset;
 import com.huace.repository.AssetRepository;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 
 @Service
 public class AssetService {
@@ -100,6 +102,117 @@ public class AssetService {
                 dailyCost,
                 retired
         );
+    }
+
+    // 统一校验物品资产的基本业务数据
+    private void validateAsset(Asset asset) {
+
+        // 1. 校验物品对象
+        if (asset == null) {
+            throw new IllegalArgumentException("物品对象不能为空");
+        }
+
+        // 2. 校验物品名称
+        String name = asset.getName();
+
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("物品名称不能为空");
+        }
+
+        // 3. 校验购买金额
+        BigDecimal purchasePrice = asset.getPurchasePrice();
+
+        if (purchasePrice == null) {
+            throw new IllegalArgumentException("购买金额不能为空");
+        }
+
+        if (purchasePrice.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("购买金额必须大于0");
+        }
+
+        // 4. 复用日期校验方法
+        validateDates(asset.getPurchaseDate(), asset.getRetirementDate());
+    }
+
+    // 新增物品资产
+    public AssetDTO createAsset(Asset asset) {
+
+        // 1. 校验物品数据
+        validateAsset(asset);
+
+        // 2. 禁止用户在新增时指定主键
+        if (asset.getId() != null) {
+            throw new IllegalArgumentException("新增物品时不能指定主键ID");
+        }
+
+        // 3. 保存物品
+        Asset savedAsset = assetRepository.save(asset);
+
+        // 4. 转换为 DTO 并返回
+        return convertToDTO(savedAsset);
+    }
+
+    // 公共辅助方法：根据 ID 获取物品实体
+    private Asset findAssetById(Long id) {
+
+        // 1. 校验 ID 不能为空且必须大于0
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("物品ID不能为空且必须大于0");
+        }
+
+        // 2. 查询物品，不存在则抛出异常
+        Asset asset = assetRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("物品不存在"));
+
+        // 3. 返回 Asset 实体对象
+        return asset;
+    }
+
+    // 根据 ID 查询单个物品
+    public AssetDTO getAssetById(Long id) {
+
+        // 1. 调用 findAssetById() 获取实体对象
+        Asset asset = findAssetById(id);
+
+        // 2. 转换为 DTO 并返回
+        return convertToDTO(asset);
+    }
+
+    // 修改物品资产
+    public AssetDTO updateAsset(Long id, Asset asset) {
+
+        // 1. 校验用户提交的物品数据
+        validateAsset(asset);
+
+        // 2. 查询并接收数据库中的原有物品
+        Asset existingAsset = findAssetById(id);
+
+        // 3. 修改原有物品的成员变量
+        // 修改名称
+        existingAsset.setName(asset.getName());
+        // 修改类别
+        existingAsset.setCategory(asset.getCategory());
+        // 修改购买金额
+        existingAsset.setPurchasePrice(asset.getPurchasePrice());
+        // 修改购买日期
+        existingAsset.setPurchaseDate(asset.getPurchaseDate());
+        // 修改备注
+        existingAsset.setDescription(asset.getDescription());
+        // 修改退役日期
+        existingAsset.setRetirementDate(asset.getRetirementDate());
+
+        return convertToDTO(assetRepository.save(existingAsset));
+    }
+
+    // 根据 ID 删除物品资产
+    public void deleteAsset(Long id) {
+
+        // 1. 调用 findAssetById()
+        // 完成 ID 校验、存在性校验，并接收实体对象
+        Asset existingAsset = findAssetById(id);
+
+        // 2. 调用 Repository 的 delete() 方法
+        // 删除查询得到的实体对象
+        assetRepository.delete(existingAsset);
     }
 
 
