@@ -3,14 +3,16 @@ package com.huace.service;
 import com.huace.dto.AssetDTO;
 import com.huace.entity.Asset;
 import com.huace.repository.AssetRepository;
-import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.Optional;
 
 @Service
 public class AssetService {
@@ -213,6 +215,118 @@ public class AssetService {
         // 2. 调用 Repository 的 delete() 方法
         // 删除查询得到的实体对象
         assetRepository.delete(existingAsset);
+    }
+
+    // 公共方法：校验分页参数并创建分页查询条件
+    private Pageable createPageable(int page, int size) {
+
+        // 1. 校验页码，不能小于0
+        if(page < 0) {throw new IllegalArgumentException("页码必须大于等于0");}
+
+        // 2. 校验每页数量，必须在1～100之间
+        if(size < 1 || size > 100) {throw new IllegalArgumentException("每页数量必须在1-100之间");}
+
+        // 3. 创建并返回 Pageable 对象
+        // 按照 purchaseDate 降序排序
+         return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "purchaseDate"));
+    }
+
+    // 分页查询全部物品资产
+    public Page<AssetDTO> getAssetsByPage(int page, int size) {
+
+        // 1. 调用 createPageable() 获取分页条件
+        Pageable pageable = createPageable(page, size);
+
+        // 2. 调用 Repository 查询全部物品
+        Page<Asset> assetPage = assetRepository.findAll(pageable);
+
+        // 3. 使用 Page.map() 转换 DTO 并返回
+        return assetPage.map(asset -> convertToDTO(asset));
+    }
+
+    // 按物品类别分页查询
+    public Page<AssetDTO> getAssetsByCategory(String category, int page, int size) {
+
+        // 1. 校验类别不能为 null 或空白字符串
+        if (category == null || category.isBlank()) {throw new IllegalArgumentException("物品分类不能为空");}
+
+        // 2. 调用 createPageable() 创建分页条件
+        Pageable pageable = createPageable(page, size);
+
+        // 3. 调用 Repository 的 findByCategory()
+        // 接收返回的 Page<Asset> 对象
+        Page<Asset> assetPage = assetRepository.findByCategory(category, pageable);
+
+        // 4. 使用 Page.map() 转换为 DTO 并返回
+        return assetPage.map(asset -> convertToDTO(asset));
+    }
+
+    // 按物品退役状态分页查询
+    public Page<AssetDTO> getAssetsByRetired(boolean retired, int page, int size) {
+
+        // 1. 调用 createPageable() 创建分页条件
+        Pageable pageable = createPageable(page, size);
+
+        // 2. 声明 Page<Asset> 类型的变量 assetPage
+        // 暂时不赋值
+        Page<Asset> assetPage;
+
+        // 3. 使用 if-else 判断 retired
+        // 如果为 true，查询已经退役的物品
+        // 如果为 false，查询尚未退役的物品
+        // 将查询结果赋值给 assetPage
+        if (retired) {
+            assetPage = assetRepository.findByRetirementDateIsNotNull(pageable);
+        }
+        else {
+            assetPage = assetRepository.findByRetirementDateIsNull(pageable);
+        }
+        // 4. 使用 Page.map() 转换为 DTO 并返回
+        return assetPage.map(asset -> convertToDTO(asset));
+    }
+
+    // 标记物品退役
+    public AssetDTO retireAsset(Long id, LocalDate retirementDate) {
+
+        // 1. 查询原有物品
+        Asset existingAsset = findAssetById(id);
+
+        // 2. 判断物品是否已经退役
+        if (existingAsset.getRetirementDate() != null) {
+            throw new IllegalArgumentException("该物品已经退役");
+        }
+
+        // 3. 校验用户提交的退役日期
+        if (retirementDate == null) {
+            throw new IllegalArgumentException("退役日期不能为空");
+        }
+
+        // 4. 校验日期合法性
+        validateDates(existingAsset.getPurchaseDate(), retirementDate);
+
+        // 5. 设置退役日期
+        existingAsset.setRetirementDate(retirementDate);
+
+        // 6. 保存并转换为 DTO
+        return convertToDTO(assetRepository.save(existingAsset));
+    }
+
+    // 解除物品退役状态
+    public AssetDTO restoreAsset(Long id) {
+
+        // 1. 查询数据库中的原有物品
+        // 复用 findAssetById()
+        Asset existingAsset = findAssetById(id);
+
+        // 2. 判断物品是否已经退役
+        // 如果原有物品的退役日期为空，则抛出异常
+        if(existingAsset.getRetirementDate() == null) {throw new IllegalArgumentException("该物品仍在使用");}
+
+        // 3. 使用 Setter 将退役日期设置为 null
+        existingAsset.setRetirementDate(null);
+
+        // 4. 保存修改后的实体，转换为 DTO 并返回
+        return convertToDTO(assetRepository.save(existingAsset));
     }
 
 
