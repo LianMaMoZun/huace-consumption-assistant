@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 /*属于 Spring MVC。作用是：让 Spring 将这个类作为全局 Controller 增强组件，能够集中处理多个 Controller 中发生的异常。
@@ -72,6 +73,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiResponse.failure(message));
     }
 
+    // 处理请求参数类型转换异常
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTypeMismatchException(
+            MethodArgumentTypeMismatchException ex) {
+
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.failure(
+                        "请求参数类型或格式错误：" + ex.getName()));
+    }
+
     // 处理其他未预期异常
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleUnexpectedException(Exception ex) {
@@ -89,6 +100,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
         /* status()：设置 HTTP 状态码。 INTERNAL_SERVER_ERROR：HTTP 500。 body()：设置响应体。*/
     }
+
+
 
 
 }

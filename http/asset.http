@@ -1,0 +1,335 @@
+### 1. 新增正常使用的物品
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "测试手机",
+  "category": "数码产品",
+  "purchasePrice": 3000.00,
+  "purchaseDate": "2026-12-01",
+  "description": "物品资产模块测试数据"
+}
+
+### 2. 根据 ID 查询物品
+GET http://localhost:8080/api/assets/1
+
+### 3. 修改物品资产
+PUT http://localhost:8080/api/assets/1
+Content-Type: application/json
+
+{
+  "name": "测试手机-修改后",
+  "category": "数码产品",
+  "purchasePrice": 3600.00,
+  "purchaseDate": "2026-12-01",
+  "description": "修改后的测试数据"
+}
+
+### 4. 分页查询全部物品
+GET http://localhost:8080/api/assets?page=0&size=10
+
+### 5. 按类别分页查询
+GET http://localhost:8080/api/assets/category?category=数码产品&page=0&size=10
+
+### 6. 查询尚未退役的物品
+GET http://localhost:8080/api/assets/retired?retired=false&page=0&size=10
+
+### 7. 标记物品退役
+PATCH http://localhost:8080/api/assets/1/retire?retirementDate=2026-12-06
+
+
+### 8. 查询已经退役的物品
+GET http://localhost:8080/api/assets/retired?retired=true&page=0&size=10
+
+
+### 9. 查询尚未退役的物品
+GET http://localhost:8080/api/assets/retired?retired=false&page=0&size=10
+
+
+### 10. 解除物品退役状态
+PATCH http://localhost:8080/api/assets/1/restore
+
+
+### 11. 再次查询已经退役的物品
+GET http://localhost:8080/api/assets/retired?retired=true&page=0&size=10
+
+
+### 12. 再次查询尚未退役的物品
+GET http://localhost:8080/api/assets/retired?retired=false&page=0&size=10
+
+### 13. 新增购买当天的物品
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "测试办公椅",
+  "category": "生活用品",
+  "purchasePrice": 899.00,
+  "purchaseDate": "2026-12-12"
+}
+
+### 14. 新增已经退役的物品
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "测试耳机",
+  "category": "数码产品",
+  "purchasePrice": 1000.00,
+  "purchaseDate": "2026-12-03",
+  "retirementDate": "2026-12-05"
+}
+
+### 15. 查询全部物品，验证降序排序
+GET http://localhost:8080/api/assets?page=0&size=10
+
+
+### 16. 查询第一页，每页2条
+GET http://localhost:8080/api/assets?page=0&size=2
+
+
+### 17. 查询第二页，每页2条
+GET http://localhost:8080/api/assets?page=1&size=2
+
+
+### 18. 查询超出范围的页码
+GET http://localhost:8080/api/assets?page=2&size=2
+
+
+### 19. 按数码产品类别查询
+GET http://localhost:8080/api/assets/category?category=数码产品
+
+
+### 20. 查询不存在的类别
+GET http://localhost:8080/api/assets/category?category=不存在的类别
+
+### 21. 物品名称为空白
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "   ",
+  "purchasePrice": 1000.00,
+  "purchaseDate": "2026-12-01"
+}
+
+
+### 22. 物品名称超过100字符
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890",
+  "purchasePrice": 1000.00,
+  "purchaseDate": "2026-12-01"
+}
+
+
+### 23. 购买金额为空
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "异常测试物品",
+  "purchasePrice": null,
+  "purchaseDate": "2026-12-01"
+}
+
+
+### 24. 购买金额为0
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "异常测试物品",
+  "purchasePrice": 0,
+  "purchaseDate": "2026-12-01"
+}
+
+
+### 25. 购买金额超过两位小数
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "异常测试物品",
+  "purchasePrice": 1000.123,
+  "purchaseDate": "2026-12-01"
+}
+
+
+### 26. 购买日期为空
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "异常测试物品",
+  "purchasePrice": 1000.00,
+  "purchaseDate": null
+}
+
+
+### 27. 购买日期晚于今天
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "异常测试物品",
+  "purchasePrice": 1000.00,
+  "purchaseDate": "2099-01-01"
+}
+
+
+### 28. 退役日期晚于今天
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "异常测试物品",
+  "purchasePrice": 1000.00,
+  "purchaseDate": "2026-12-01",
+  "retirementDate": "2099-01-01"
+}
+
+
+### 29. 物品类别超过50字符
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "异常测试物品",
+  "category": "123456789012345678901234567890123456789012345678901234567890",
+  "purchasePrice": 1000.00,
+  "purchaseDate": "2026-12-01"
+}
+
+### 30. 新增时指定主键ID
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "id": 1,
+  "name": "异常测试物品",
+  "purchasePrice": 1000.00,
+  "purchaseDate": "2026-12-01"
+}
+
+
+### 31. 退役日期早于购买日期
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "异常测试物品",
+  "purchasePrice": 1000.00,
+  "purchaseDate": "2026-12-05",
+  "retirementDate": "2026-12-01"
+}
+
+
+### 32. 查询ID为0的物品
+GET http://localhost:8080/api/assets/0
+
+
+### 33. 查询不存在的物品
+GET http://localhost:8080/api/assets/999999
+
+
+### 34. 页码小于0
+GET http://localhost:8080/api/assets?page=-1&size=10
+
+
+### 35. 每页数量为0
+GET http://localhost:8080/api/assets?page=0&size=0
+
+
+### 36. 每页数量超过100
+GET http://localhost:8080/api/assets?page=0&size=101
+
+
+### 37. 查询类别为空白
+GET http://localhost:8080/api/assets/category?category=%20%20
+
+
+### 38. 重复标记物品退役
+PATCH http://localhost:8080/api/assets/3/retire?retirementDate=2026-12-06
+
+
+### 39. 解除尚未退役物品的退役状态
+PATCH http://localhost:8080/api/assets/1/restore
+
+
+### 40. 退役日期晚于今天
+PATCH http://localhost:8080/api/assets/1/retire?retirementDate=2099-01-01
+
+
+### 41. 退役日期早于购买日期
+PATCH http://localhost:8080/api/assets/1/retire?retirementDate=2026-11-30
+
+### 42. 缺少类别查询参数
+GET http://localhost:8080/api/assets/category
+
+
+### 43. 缺少退役状态参数
+GET http://localhost:8080/api/assets/retired
+
+
+### 44. 缺少退役日期参数
+PATCH http://localhost:8080/api/assets/1/retire
+
+
+### 45. ID 类型错误
+GET http://localhost:8080/api/assets/abc
+
+
+### 46. 页码类型错误
+GET http://localhost:8080/api/assets?page=abc&size=10
+
+
+### 47. 退役状态类型错误
+GET http://localhost:8080/api/assets/retired?retired=abc
+
+
+### 48. 退役日期格式错误
+PATCH http://localhost:8080/api/assets/1/retire?retirementDate=abc
+
+
+### 49. 不存在的日期
+PATCH http://localhost:8080/api/assets/1/retire?retirementDate=2026-02-30
+
+### 50. 新增不设置类别和备注的物品
+POST http://localhost:8080/api/assets
+Content-Type: application/json
+
+{
+  "name": "测试无分类物品",
+  "purchasePrice": 120.00,
+  "purchaseDate": "2026-12-12"
+}
+
+### 51. 删除物品
+DELETE http://localhost:8080/api/assets/1
+
+
+### 52. 查询已经删除的物品
+GET http://localhost:8080/api/assets/1
+
+
+### 53. 重复删除物品
+DELETE http://localhost:8080/api/assets/1
+
+
+### 54. 删除测试办公椅
+DELETE http://localhost:8080/api/assets/2
+
+
+### 55. 删除已经退役的测试耳机
+DELETE http://localhost:8080/api/assets/3
+
+
+### 56. 删除无分类测试物品
+DELETE http://localhost:8080/api/assets/4
+
+
+### 57. 查询全部物品，确认测试数据清理完成
+GET http://localhost:8080/api/assets
