@@ -1,14 +1,29 @@
-
 spring:
+  # 应用基本信息
   application:
     name: huace
 
+  # 数据库连接配置
   datasource:
     url: jdbc:mysql://localhost:3306/huace
     username: huace_app
     password: ${HUACE_DB_PASSWORD}
 
+  # JPA 配置
   jpa:
     hibernate:
       ddl-auto: none
     open-in-view: false
+
+  # Spring AI 模型配置
+  ai:
+    deepseek:
+      # DeepSeek 官方 API 服务地址
+      base-url: https://api.deepseek.com
+
+      # 从环境变量读取 API 密钥
+      api-key: ${HUACE_AI_API_KEY}
+
+      # 聊天模型配置
+      chat:
+        model: deepseek-flash
