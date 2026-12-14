@@ -42,3 +42,9 @@ application-local.yaml
 # 日志文件
 *.log
 logs/
+
+# IntelliJ IDEA 本地运行配置
+.run/
+
+# 本地 Spring 配置
+application-local.properties
