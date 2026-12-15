@@ -1,0 +1,7 @@
+### AI 基础问答测试
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "你好，请介绍一下花策项目"
+}
