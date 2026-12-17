@@ -67,3 +67,124 @@ Content-Type: application/json
 {
   "question": "日常生活中应该如何合理制定每月餐饮预算？"
 }
+
+
+### ==================== 多工具调用测试 ====================
+
+### 测试1：本月分类支出统计
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "请查询本月各个消费分类的支出金额和消费次数，并分析哪个类别的支出最多。"
+}
+
+
+### 测试2：指定消费分类查询
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "我这个月在餐饮方面一共花了多少钱？消费了多少次？"
+}
+
+
+### 测试3：多个工具联合调用（重点）
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "请查询本月总收入、总支出、收支结余以及各消费分类的支出金额，计算各分类支出占比，并给出综合消费分析。"
+}
+
+
+### 测试4：原有工具回归测试
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "我本月的总收入和收支结余分别是多少？"
+}
+
+
+### 测试5：普通问答与工具选择测试
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "什么是理性消费？请简要解释，不需要查询我的个人消费数据。"
+}
+
+
+### 测试6：工具能力边界测试
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "帮我查询上个月的各分类支出金额，并与本月进行对比。"
+}
+
+### 预算测试1：尚未设置预算
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "请查询我本月的预算金额、剩余预算和预算使用率，并告诉我是否已经超支。"
+}
+
+### 设置本月测试预算
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": 3000.00
+}
+
+### 预算测试2：正常预算查询
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "请根据真实数据分析我本月的预算执行情况，包括预算金额、实际支出、剩余预算、预算使用率以及是否超支。"
+}
+
+### 调整本月测试预算
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": 800.00
+}
+
+### 预算测试3：已经超出预算
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "请查询我本月是否已经超出预算，如果超支了，请告诉我超支金额、预算使用率，并给出合理的消费建议。"
+}
+
+### 恢复本月测试预算
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": 3000.00
+}
+
+### 预算测试4：消费购买决策
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "我想购买一个价值1500元的机械键盘，请根据我本月真实的收支、消费分类和预算情况，分析购买后是否会超出预算，以及是否值得现在购买。不要实际新增消费记录。"
+}
+
+### 验证模拟购买未改变真实数据
+GET http://localhost:8080/api/budgets/statistics/monthly

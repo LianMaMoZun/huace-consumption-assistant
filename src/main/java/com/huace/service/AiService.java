@@ -1,5 +1,6 @@
 package com.huace.service;
 
+import com.huace.tools.BudgetQueryTools;
 import com.huace.tools.ConsumptionQueryTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
@@ -50,9 +51,12 @@ public class AiService {
         【六、当前系统能力】
         1. 当前版本已经开放部分只读 AI 查询工具。
         2. AI 可以通过已注册的工具查询花策提供的真实统计数据。
-        3. 当前已开放本月收支统计查询工具。
+        3. 当前已开放本月收支统计、本月消费分类统计和本月预算执行情况查询工具。
         4. 当前尚未开放消费记录、预算和物品资产的 AI 修改工具。
         5. 不得将尚未开放的功能描述为已经实现。
+        6. 根据用户问题选择合适的工具，仅在需要真实业务数据时调用工具。
+        7. 对于不依赖用户实际数据的通用知识问答，不需要调用查询工具。
+        8. 当预算查询结果表明用户尚未设置预算时，应明确说明预算尚未设置，不得将其视为零元预算，不得编造剩余预算、预算使用率或超支情况。
         
         【七、产品能力边界】
         1. 只能介绍当前版本已经实际实现的功能。
@@ -71,11 +75,15 @@ public class AiService {
 
     // 注入 AI 消费查询工具
     private final ConsumptionQueryTools consumptionQueryTools;
+    private final BudgetQueryTools budgetQueryTools;
 
     // 2. 编写 AiService 的构造器
-    public AiService(ChatClient.Builder chatClientBuilder,  ConsumptionQueryTools consumptionQueryTools) {
+    public AiService(ChatClient.Builder chatClientBuilder,
+                     ConsumptionQueryTools consumptionQueryTools,
+                     BudgetQueryTools budgetQueryTools) {
         this.chatClient = chatClientBuilder.build();
         this.consumptionQueryTools = consumptionQueryTools;
+        this.budgetQueryTools = budgetQueryTools;
     }
     /* ChatClient.Builder :构建器类型,即构建工具，由 Spring AI 自动配置提供   Builder 属于构建器模式（Builder Pattern）。*/
     /* build() :创建 ChatClient   Spring AI 自动配置提供的是：ChatClient.Builder,而不是直接构建好的 ChatClient。*/
@@ -95,7 +103,7 @@ public class AiService {
         String answer = chatClient.prompt()
                 .system(SYSTEM_PROMPT)
                 .user(question)
-                .tools(consumptionQueryTools)
+                .tools(consumptionQueryTools,budgetQueryTools)
                 .call()
                 .content();
         /* prompt() :开始构建模型请求   user(question)	 :设置用户提示词

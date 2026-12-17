@@ -2,6 +2,7 @@ package com.huace.service;
 
 import com.huace.dto.MonthlyBudgetDTO;
 import com.huace.entity.MonthlyBudget;
+import com.huace.exception.BudgetNotConfiguredException;
 import com.huace.repository.MonthlyBudgetRepository;
 import com.huace.repository.ConsumptionRecordRepository;
 import org.springframework.stereotype.Service;
@@ -91,7 +92,7 @@ public class MonthlyBudgetService {
         Optional<MonthlyBudget> budget = monthlyBudgetRepository.findByBudgetYearAndBudgetMonth(year, month);
 
         // 使用 orElseThrow() 处理查询结果
-        return budget.orElseThrow(() -> new IllegalArgumentException("该月份尚未设置预算"));
+        return budget.orElseThrow(() -> new BudgetNotConfiguredException("该月份尚未设置预算"));
         /* orElseThrow() 的作用是：Optional 中存在对象：直接返回内部对象。 Optional 中不存在对象：抛出指定的异常。*/
     }
 
