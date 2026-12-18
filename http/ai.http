@@ -188,3 +188,52 @@ Content-Type: application/json
 
 ### 验证模拟购买未改变真实数据
 GET http://localhost:8080/api/budgets/statistics/monthly
+
+### 测试1：按物品分类查询
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "请查询我拥有的手机，包括购买价格、持有天数、日均成本以及退役状态。"
+}
+
+### 测试2：查询未退役物品
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "请查询我目前尚未退役的物品资产。"
+}
+
+### 测试3：查询已退役物品
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "请查询我已经退役的物品及其持有天数和日均成本。"
+}
+
+### 测试4：不存在的物品分类
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "请查询我记录的相机资产。"
+}
+
+### 多模块综合消费决策测试
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "我想花1500元购买一部新手机，请结合我现有的手机资产、本月收支情况、消费分类和月度预算，分析这次购买是否有必要，以及购买后会对我的预算产生什么影响。请只进行模拟分析，不要修改任何数据。"
+}
+
+### 验证月度预算统计未被修改
+GET http://localhost:8080/api/budgets/statistics/monthly
+
+### 验证本月收支统计未被修改
+GET http://localhost:8080/api/records/statistics/monthly
+
+### 验证手机资产未被修改
+GET http://localhost:8080/api/assets/category?category=手机

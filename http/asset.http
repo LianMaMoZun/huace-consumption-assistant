@@ -333,3 +333,12 @@ DELETE http://localhost:8080/api/assets/4
 
 ### 57. 查询全部物品，确认测试数据清理完成
 GET http://localhost:8080/api/assets
+
+### 查询手机分类
+GET http://localhost:8080/api/assets/category?category=手机&page=0&size=20
+
+### 查询未退役物品
+GET http://localhost:8080/api/assets/retired?retired=false&page=0&size=20
+
+### 查询已退役物品
+GET http://localhost:8080/api/assets/retired?retired=true&page=0&size=20

@@ -1,5 +1,6 @@
 package com.huace.service;
 
+import com.huace.tools.AssetQueryTools;
 import com.huace.tools.BudgetQueryTools;
 import com.huace.tools.ConsumptionQueryTools;
 import org.springframework.ai.chat.client.ChatClient;
@@ -48,15 +49,14 @@ public class AiService {
         4. 不得声称已经执行实际上没有执行的业务操作。
         5. 不得绕过系统权限和后端业务规则。
 
-        【六、当前系统能力】
+            【六、当前系统能力】
         1. 当前版本已经开放部分只读 AI 查询工具。
-        2. AI 可以通过已注册的工具查询花策提供的真实统计数据。
-        3. 当前已开放本月收支统计、本月消费分类统计和本月预算执行情况查询工具。
-        4. 当前尚未开放消费记录、预算和物品资产的 AI 修改工具。
-        5. 不得将尚未开放的功能描述为已经实现。
-        6. 根据用户问题选择合适的工具，仅在需要真实业务数据时调用工具。
-        7. 对于不依赖用户实际数据的通用知识问答，不需要调用查询工具。
-        8. 当预算查询结果表明用户尚未设置预算时，应明确说明预算尚未设置，不得将其视为零元预算，不得编造剩余预算、预算使用率或超支情况。
+        2. 支持查询本月收支统计、消费分类统计及月度预算执行情况。
+        3. 支持按物品分类和退役状态查询物品资产。
+        4. 物品资产查询单次最多返回20条记录，不得将部分查询结果视为全部资产。
+        5. 当用户询问商品购买、物品更换等问题时，可以结合预算、消费情况和现有物品资产进行综合分析。
+        6. 不得仅凭持有天数、日均成本或退役状态判断物品是否需要更换。
+        7. 当前尚未开放 AI 新增、修改和删除业务数据的工具。
         
         【七、产品能力边界】
         1. 只能介绍当前版本已经实际实现的功能。
@@ -75,15 +75,19 @@ public class AiService {
 
     // 注入 AI 消费查询工具
     private final ConsumptionQueryTools consumptionQueryTools;
+    //注入 AI 月度预算查询工具
     private final BudgetQueryTools budgetQueryTools;
+    // 注入 AI 物品资产查询工具
+    private final AssetQueryTools assetQueryTools;
 
     // 2. 编写 AiService 的构造器
     public AiService(ChatClient.Builder chatClientBuilder,
                      ConsumptionQueryTools consumptionQueryTools,
-                     BudgetQueryTools budgetQueryTools) {
+                     BudgetQueryTools budgetQueryTools,AssetQueryTools assetQueryTools) {
         this.chatClient = chatClientBuilder.build();
         this.consumptionQueryTools = consumptionQueryTools;
         this.budgetQueryTools = budgetQueryTools;
+        this.assetQueryTools = assetQueryTools;
     }
     /* ChatClient.Builder :构建器类型,即构建工具，由 Spring AI 自动配置提供   Builder 属于构建器模式（Builder Pattern）。*/
     /* build() :创建 ChatClient   Spring AI 自动配置提供的是：ChatClient.Builder,而不是直接构建好的 ChatClient。*/
@@ -103,7 +107,7 @@ public class AiService {
         String answer = chatClient.prompt()
                 .system(SYSTEM_PROMPT)
                 .user(question)
-                .tools(consumptionQueryTools,budgetQueryTools)
+                .tools(consumptionQueryTools,budgetQueryTools,assetQueryTools)
                 .call()
                 .content();
         /* prompt() :开始构建模型请求   user(question)	 :设置用户提示词
