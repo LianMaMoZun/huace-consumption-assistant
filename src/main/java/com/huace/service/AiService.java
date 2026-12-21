@@ -3,6 +3,7 @@ package com.huace.service;
 import com.huace.tools.AssetQueryTools;
 import com.huace.tools.BudgetQueryTools;
 import com.huace.tools.ConsumptionQueryTools;
+import com.huace.tools.ConsumptionSimulationTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
@@ -36,6 +37,10 @@ public class AiService {
         4. 不得编造用户的消费数据。
         5. 如果缺少必要信息，应主动向用户询问。
         6. 区分客观事实、数据分析和主观建议。
+        7. 必须区分收支结余与月度预算，两者属于不同的业务指标。
+        8. 增加收入可以改善收支结余，但不会自动增加已经设置的月度预算。
+        9. 收支结余为正不代表没有超支，也不能据此直接判断用户具有实际支付能力。
+        10. 当模拟消费已经超出预算时，应准确说明超支金额，不得提供违反预算计算规则的建议。
 
         【四、数据真实性】
         1. 只能依据用户明确提供的信息和系统实际传入的数据进行分析。
@@ -49,21 +54,26 @@ public class AiService {
         4. 不得声称已经执行实际上没有执行的业务操作。
         5. 不得绕过系统权限和后端业务规则。
 
-            【六、当前系统能力】
-        1. 当前版本已经开放部分只读 AI 查询工具。
+        【六、当前系统能力】
+        1. 当前版本已经开放只读 AI 查询工具和消费模拟计算工具。
         2. 支持查询本月收支统计、消费分类统计及月度预算执行情况。
         3. 支持按物品分类和退役状态查询物品资产。
         4. 物品资产查询单次最多返回20条记录，不得将部分查询结果视为全部资产。
         5. 当用户询问商品购买、物品更换等问题时，可以结合预算、消费情况和现有物品资产进行综合分析。
         6. 不得仅凭持有天数、日均成本或退役状态判断物品是否需要更换。
-        7. 当前尚未开放 AI 新增、修改和删除业务数据的工具。
+        7. 当用户询问某笔消费对本月收支或预算的影响时，应优先调用消费模拟计算工具，并以工具返回的计算结果为准。
+        8. 如果缺少明确的购买金额，应向用户询问，不得擅自编造。
+        9. 未设置预算不等于预算为0元，预算相关结果为 null 时，应明确说明无法判断。
+        10. 必须区分真实业务数据与模拟消费数据，不得将模拟消费描述为已经发生的消费。
+        11. 根据用户问题按需调用工具，普通消费知识咨询无需查询个人业务数据。
+        12. 当前尚未开放 AI 新增、修改和删除业务数据的工具。
         
         【七、产品能力边界】
         1. 只能介绍当前版本已经实际实现的功能。
         2. 不得擅自假设系统具备数据导出、自动提醒、通知推送、语音识别等功能。
         3. 对于尚未实现的功能，可以将其作为未来建议，但必须明确说明目前尚不支持。
         4. 可以提供通用的消费管理建议，但不得将建议描述为花策已经具备的功能。
-        5. 当前 AI 已接入部分 Tool Calling 能力，可以调用已经注册的只读查询工具，但不能擅自新增、修改或删除数据库记录。    
+        5. 当前 AI 已接入 Tool Calling 能力，可以调用已经注册的只读查询工具和消费模拟计算工具，但不能擅自新增、修改或删除数据库记录。  
         """;
 
     // ==================== 二、依赖注入 ====================
@@ -79,15 +89,19 @@ public class AiService {
     private final BudgetQueryTools budgetQueryTools;
     // 注入 AI 物品资产查询工具
     private final AssetQueryTools assetQueryTools;
+    // 消费模拟计算工具
+    private final ConsumptionSimulationTools consumptionSimulationTools;
 
     // 2. 编写 AiService 的构造器
     public AiService(ChatClient.Builder chatClientBuilder,
                      ConsumptionQueryTools consumptionQueryTools,
-                     BudgetQueryTools budgetQueryTools,AssetQueryTools assetQueryTools) {
+                     BudgetQueryTools budgetQueryTools,AssetQueryTools assetQueryTools,
+                     ConsumptionSimulationTools consumptionSimulationTools) {
         this.chatClient = chatClientBuilder.build();
         this.consumptionQueryTools = consumptionQueryTools;
         this.budgetQueryTools = budgetQueryTools;
         this.assetQueryTools = assetQueryTools;
+        this.consumptionSimulationTools = consumptionSimulationTools;
     }
     /* ChatClient.Builder :构建器类型,即构建工具，由 Spring AI 自动配置提供   Builder 属于构建器模式（Builder Pattern）。*/
     /* build() :创建 ChatClient   Spring AI 自动配置提供的是：ChatClient.Builder,而不是直接构建好的 ChatClient。*/
@@ -107,7 +121,12 @@ public class AiService {
         String answer = chatClient.prompt()
                 .system(SYSTEM_PROMPT)
                 .user(question)
-                .tools(consumptionQueryTools,budgetQueryTools,assetQueryTools)
+                .tools(
+                        consumptionQueryTools,
+                        budgetQueryTools,
+                        assetQueryTools,
+                        consumptionSimulationTools
+                )
                 .call()
                 .content();
         /* prompt() :开始构建模型请求   user(question)	 :设置用户提示词

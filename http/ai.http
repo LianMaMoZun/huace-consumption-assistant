@@ -237,3 +237,76 @@ GET http://localhost:8080/api/records/statistics/monthly
 
 ### 验证手机资产未被修改
 GET http://localhost:8080/api/assets/category?category=手机
+
+### 测试消费模拟工具——正常消费
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "假设我本月购买一件1500元的商品，请模拟计算购买前后的收支结余、剩余预算、预算使用率以及是否超支。"
+}
+
+### 测试消费模拟工具——恰好用完预算
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "假设我本月购买一件2000元的商品，请模拟计算购买前后的收支和预算变化，并判断是否超支。"
+}
+
+### 测试消费模拟工具——超预算消费
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "假设我本月购买一件2500元的商品，请模拟计算购买前后的收支和预算变化，并判断是否超支以及超支多少元。"
+}
+
+### 测试消费模拟工具——小数金额精确计算
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "假设我本月购买一件199.99元的商品，请精确模拟购买后的总支出、收支结余、剩余预算、预算使用率以及是否超支。"
+}
+
+### 查询并记录当前预算
+GET http://localhost:8080/api/budgets?year=2026&month=12
+
+### 临时删除本月测试预算
+DELETE http://localhost:8080/api/budgets?year=2026&month=12
+
+### 测试消费模拟工具——未设置预算
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "假设我本月购买一件1500元的商品，请模拟计算购买后的收支结余及预算变化，并判断是否超支。"
+}
+
+### 恢复本月测试预算
+POST http://localhost:8080/api/budgets
+Content-Type: application/json
+
+{
+  "budgetYear": 2026,
+  "budgetMonth": 12,
+  "amount": 3000.00
+}
+
+### 测试消费模拟工具——非法购买金额
+POST http://localhost:8080/api/ai/ask
+Content-Type: application/json
+
+{
+  "question": "请模拟我本月购买一件价格为-100元的商品，计算购买后的收支和预算变化。"
+}
+
+### 验证本月真实收支
+GET http://localhost:8080/api/records/statistics/monthly
+
+### 验证本月真实预算
+GET http://localhost:8080/api/budgets/statistics/monthly
+
+### 验证手机资产数据
+GET http://localhost:8080/api/assets/category?category=手机
