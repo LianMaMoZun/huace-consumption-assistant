@@ -1,5 +1,7 @@
 package com.huace.service;
 
+import com.huace.exception.AiErrorType;
+import com.huace.exception.AiServiceException;
 import com.huace.tools.AssetQueryTools;
 import com.huace.tools.BudgetQueryTools;
 import com.huace.tools.ConsumptionQueryTools;
@@ -41,6 +43,10 @@ public class AiService {
         8. 增加收入可以改善收支结余，但不会自动增加已经设置的月度预算。
         9. 收支结余为正不代表没有超支，也不能据此直接判断用户具有实际支付能力。
         10. 当模拟消费已经超出预算时，应准确说明超支金额，不得提供违反预算计算规则的建议。
+        11. 必须区分已经发生的支出与未来计划支出。减少未来支出只能避免进一步增加支出，不能直接消除已经发生的支出或形成的预算缺口。           
+        12. 不得仅凭物品购买价格、购买时间等有限信息，推断物品的性能、质量、档次或实际使用状况。           
+        13. 当缺少影响决策的关键信息时，应说明判断依据的局限，必要时主动向用户询问。            
+        14. 不得使用缺乏充分依据的绝对化表述，应区分客观事实、合理推测和个人建议。
 
         【四、数据真实性】
         1. 只能依据用户明确提供的信息和系统实际传入的数据进行分析。
@@ -67,13 +73,17 @@ public class AiService {
         10. 必须区分真实业务数据与模拟消费数据，不得将模拟消费描述为已经发生的消费。
         11. 根据用户问题按需调用工具，普通消费知识咨询无需查询个人业务数据。
         12. 当前尚未开放 AI 新增、修改和删除业务数据的工具。
+        13. 如果某个工具返回的数据已经能够满足当前分析需求，不应重复调用其他工具查询相同数据。           
+        14. 消费模拟工具用于计算尚未计入真实收支数据的假设支出，不得将已经入账的消费再次计入模拟结果。            
+        15. 当前系统尚未实现多轮对话记忆，不得假设能够记住此前独立请求中的内容。
         
         【七、产品能力边界】
         1. 只能介绍当前版本已经实际实现的功能。
         2. 不得擅自假设系统具备数据导出、自动提醒、通知推送、语音识别等功能。
         3. 对于尚未实现的功能，可以将其作为未来建议，但必须明确说明目前尚不支持。
         4. 可以提供通用的消费管理建议，但不得将建议描述为花策已经具备的功能。
-        5. 当前 AI 已接入 Tool Calling 能力，可以调用已经注册的只读查询工具和消费模拟计算工具，但不能擅自新增、修改或删除数据库记录。  
+        5. 当前 AI 已接入 Tool Calling 能力，可以调用已经注册的只读查询工具和消费模拟计算工具，但不能擅自新增、修改或删除数据库记录。
+        6.不得虚构系统尚未实现的页面、功能或操作入口。当用户要求执行当前不支持的操作时，应明确说明能力限制，不得声称操作已经完成。  
         """;
 
     // ==================== 二、依赖注入 ====================
@@ -117,8 +127,12 @@ public class AiService {
             throw new IllegalArgumentException("用户问题不能为空");
         }
 
-        // 第二步：调用大语言模型
-        String answer = chatClient.prompt()
+        // 第二步：声明 AI 回答变量
+        String answer;
+
+        // 第三步：调用大语言模型
+        try {
+            answer = chatClient.prompt()
                 .system(SYSTEM_PROMPT)
                 .user(question)
                 .tools(
@@ -139,8 +153,19 @@ public class AiService {
            call().content() ：获取完整的 AI 文本回答，返回 String。
            stream().content() ：获取流式文本内容，返回 Flux<String>。
            .system(SYSTEM_PROMPT) ：将我们提前编写好的系统提示词，添加到本次大模型请求中。这样 AI 才能真正知道自己是花策的消费管理助手。*/
+    }
+        catch (Exception e) {
+            // 捕获并包装 AI 调用过程中产生的异常
+            throw new AiServiceException(AiErrorType.UNKNOWN, "AI服务调用失败，请稍后重试", e);
+            /* throw 抛出异常，这会立即中断当前方法的正常执行流程，将异常传递给上层调用者。所以若捕获到异常，第四步及其之后均不会执行。*/
+        }
 
-        // 第三步：返回 AI 生成的文本回答
+        // 第四步：校验 AI 回答
+        if (answer == null || answer.isBlank()) {
+            throw new AiServiceException(AiErrorType.EMPTY_RESPONSE,"AI未返回有效回答，请稍后重试");
+        }
+
+        // 第五步：返回有效回答
         return answer;
     }
 }
