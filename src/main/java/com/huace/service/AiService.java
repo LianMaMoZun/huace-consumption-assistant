@@ -7,7 +7,13 @@ import com.huace.tools.BudgetQueryTools;
 import com.huace.tools.ConsumptionQueryTools;
 import com.huace.tools.ConsumptionSimulationTools;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.retry.NonTransientAiException;
+import org.springframework.ai.retry.TransientAiException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientResponseException;
+
+import java.net.SocketTimeoutException;
+import java.net.http.HttpTimeoutException;
 
 @Service
 public class AiService {
@@ -168,4 +174,99 @@ public class AiService {
         // 第五步：返回有效回答
         return answer;
     }
+
+    //从异常对象中找信息，遍历并识别异常
+    private AiErrorType classifyAiError(Throwable current) {
+
+        while (current != null) {
+
+            // 1.检查当前异常是否为 SocketTimeoutException ：Socket 网络操作超时  HttpTimeoutException ：HTTP 请求超时
+            if(current instanceof SocketTimeoutException || current instanceof HttpTimeoutException) {
+                /* 虽然变量 current 声明为 Throwable 类型，但是它实际指向的是 SocketTimeoutException 对象或 HttpTimeoutException 对象。
+                   instanceof 判断的是对象的实际类型是否符合指定类型，而不是变量声明时使用的类型。*/
+                return AiErrorType.TIMEOUT;
+            }
+
+            //2.判断结构化 HTTP 响应异常
+            if (current instanceof RestClientResponseException ex) {
+                /* RestClientResponseException :用于携带 HTTP 错误响应信息的异常类,我们目的是想获取HTTP状态码 */
+
+                int statusCode = ex.getStatusCode().value();
+                /* getStatusCode() :获取 HTTP 状态码对象
+                   getStatusCode().value() :获取整数状态码，如 401*/
+
+                AiErrorType aiErrorType = classifyHttpStatus(statusCode);
+
+                if(aiErrorType != AiErrorType.UNKNOWN){
+                    return aiErrorType;
+                }
+            }
+
+            // 3. 判断 Spring AI 异常并解析消息
+            if (current instanceof TransientAiException || current instanceof NonTransientAiException){
+
+                String message = current.getMessage();
+
+                AiErrorType aiErrorType = classifyAiErrorMessage(message);
+
+                if(aiErrorType != AiErrorType.UNKNOWN){
+                    return aiErrorType;
+                }
+            }
+
+            // 获取当前异常的更深一层异常
+            current = current.getCause();
+        }
+        return AiErrorType.UNKNOWN;
+    }
+
+    //根据状态码进行分类
+    private AiErrorType classifyHttpStatus(int statusCode) {
+
+        return switch (statusCode) {
+
+            case 401 -> AiErrorType.AUTHENTICATION_FAILED;
+            /* 用 -> 就无需使用 break ，不会穿透。
+               当 statusCode 即HTTP状态吗为401时，return 将 AiErrorType.AUTHENTICATION_FAILED 返回给调用者 */
+            case 402 -> AiErrorType.INSUFFICIENT_BALANCE;
+            case 429 -> AiErrorType.RATE_LIMITED;
+            case 500,503 -> AiErrorType.SERVICE_UNAVAILABLE;
+            default -> AiErrorType.UNKNOWN;
+        };
+    }
+
+    //从异常消息中提取状态码并分类
+    /* 思维；因为我们不一定总能从异常对象中直接获取 HTTP 状态码。有时异常类型不符合我们之前制定的识别规则，但是异常的提示信息中包含了状态码。*/
+    private AiErrorType classifyAiErrorMessage(String message){
+        /* 由Spring AI源码：Spring AI 在发现 HTTP 请求失败后，会构建异常消息 message ，并通过构造方法将它保存到异常对象中。*/
+
+        // 1. 校验消息格式
+        if (message != null
+                && message.startsWith("HTTP ")
+                && message.length() >= 11
+                && message.startsWith(" - ", 8)) {
+        /* .startsWith("HTTP ") ：是否以HTTP 开头
+           .startsWith(" - ", 8)) :表示从下标 8 开始，判断字符串是否以 - 开头。*/
+
+            // 2. 截取状态码
+            String code = message.substring(5, 8); /* substring(5, 8) :表示从下标 5 开始截取，到下标 8 结束，但不包含下标 8。*/
+
+            // 3. 校验是否为三个数字
+            if (code.matches("[0-9]{3}")) {
+            /* [0-9]：匹配任意一个数字字符。
+               {3}：要求连续出现三次。
+               matches()：判断整个字符串是否符合规则。*/
+
+                int statusCode = Integer.parseInt(code); /* Integer.parseInt(code) 把String转int*/
+
+                return classifyHttpStatus(statusCode);
+            }
+        }
+        return AiErrorType.UNKNOWN;
+    }
+
+
+
+
+
 }
