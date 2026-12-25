@@ -87,15 +87,31 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AiServiceException.class)
     public ResponseEntity<ApiResponse<Void>> handleAiServiceException(AiServiceException ex) {
 
-        // 记录 AI 服务异常日志
-        log.error("AI服务发生异常：{}", ex.getMessage());
+        // 1. 获取 AI 异常类别
+        AiErrorType errorType = ex.getErrorType();
+
+        // 2. 根据异常类别确定 HTTP 响应状态码
+        HttpStatus status = switch (errorType) {
+
+            case AUTHENTICATION_FAILED, INSUFFICIENT_BALANCE -> HttpStatus.INTERNAL_SERVER_ERROR;
+
+            case RATE_LIMITED, SERVICE_UNAVAILABLE, UNKNOWN -> HttpStatus.SERVICE_UNAVAILABLE;
+
+            case TIMEOUT -> HttpStatus.GATEWAY_TIMEOUT;
+
+            case EMPTY_RESPONSE -> HttpStatus.BAD_GATEWAY;
+        };
+
+        // 3. 记录安全的异常日志
+        log.error("AI服务发生异常，类型：{}，提示：{}", errorType, ex.getMessage());
         /* {} 是 SLF4J 的日志占位符，用后面的参数填充。在当前版本中，我们仅记录自己定义的安全异常提示，避免直接输出第三方 API 的原始错误内容。*/
 
-        // 创建统一失败响应
+        // 4. 创建统一失败响应
         ApiResponse<Void> errorResponse = ApiResponse.failure(ex.getMessage());
 
-        // 返回 HTTP 503 和失败响应
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(errorResponse);
+        // 5. 返回对应的 HTTP 状态码和响应体
+        return ResponseEntity.status(status).body(errorResponse);
+
         /* 503	Service Unavailable	服务暂时不可用*/
     }
 

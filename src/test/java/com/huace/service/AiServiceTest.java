@@ -1,5 +1,6 @@
 package com.huace.service;
 
+import com.huace.exception.AiErrorType;
 import com.huace.exception.AiServiceException;
 import com.huace.tools.AssetQueryTools;
 import com.huace.tools.BudgetQueryTools;
@@ -9,11 +10,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.retry.NonTransientAiException;
+import org.springframework.ai.retry.TransientAiException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
+
+import java.net.SocketTimeoutException;
+import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -152,6 +161,7 @@ class AiServiceTest {
                 originalException,
                 exception.getCause()
         );
+        assertEquals(AiErrorType.UNKNOWN, exception.getErrorType());
     }
 
     // ==================== 四、无效回答测试 ====================
@@ -178,5 +188,127 @@ class AiServiceTest {
 
         // 主动发现异常，不存在原始异常
         assertNull(exception.getCause());
+
+        assertEquals(AiErrorType.EMPTY_RESPONSE, exception.getErrorType());
+    }
+
+    //1. 网络超时异常测试
+    @Test
+    void shouldClassifyTimeoutException() {
+
+        mockAiCall();
+
+        RuntimeException originalException =
+                new RuntimeException(
+                        new SocketTimeoutException("模拟网络超时"));
+
+        when(responseSpec.content())
+                .thenThrow(originalException);
+
+        AiServiceException exception = assertThrows(
+                AiServiceException.class,
+                () -> aiService.ask("分析我的消费情况")
+        );
+
+        assertEquals(AiErrorType.TIMEOUT, exception.getErrorType());
+        assertEquals("AI请求超时，请稍后重试", exception.getMessage());
+        assertSame(originalException, exception.getCause());
+    }
+
+    //2. 结构化 HTTP 异常测试
+    @Test
+    void shouldClassifyHttpResponseException() {
+
+        mockAiCall();
+
+        when(responseSpec.content())
+                .thenThrow(new HttpClientErrorException(
+                        HttpStatus.UNAUTHORIZED));
+
+        AiServiceException exception = assertThrows(
+                AiServiceException.class,
+                () -> aiService.ask("分析我的消费情况")
+        );
+
+        assertEquals(
+                AiErrorType.AUTHENTICATION_FAILED,
+                exception.getErrorType()
+        );
+    }
+
+    //3. Spring AI 异常消息解析测试
+    @ParameterizedTest
+    @CsvSource({
+            "HTTP 401 - Error, AUTHENTICATION_FAILED",
+            "HTTP 402 - Error, INSUFFICIENT_BALANCE",
+            "HTTP 429 - Error, RATE_LIMITED",
+            "HTTP 500 - Error, SERVICE_UNAVAILABLE",
+            "HTTP 503 - Error, SERVICE_UNAVAILABLE",
+            "HTTP 404 - Error, UNKNOWN",
+            "HTTP ABC - Error, UNKNOWN",
+            "HTTP 401234 - Error, UNKNOWN",
+            "Unknown error, UNKNOWN"
+    })
+    void shouldClassifySpringAiException(
+            String message, AiErrorType expectedType) {
+
+        mockAiCall();
+
+        when(responseSpec.content())
+                .thenThrow(new NonTransientAiException(message));
+
+        AiServiceException exception = assertThrows(
+                AiServiceException.class,
+                () -> aiService.ask("分析我的消费情况")
+        );
+
+        assertEquals(expectedType, exception.getErrorType());
+    }
+
+    //4. Spring AI 暂时性异常测试
+    @Test
+    void shouldClassifyTransientAiException() {
+
+        mockAiCall();
+
+        when(responseSpec.content())
+                .thenThrow(new TransientAiException(
+                        "HTTP 503 - Service unavailable"));
+
+        AiServiceException exception = assertThrows(
+                AiServiceException.class,
+                () -> aiService.ask("分析我的消费情况")
+        );
+
+        assertEquals(
+                AiErrorType.SERVICE_UNAVAILABLE,
+                exception.getErrorType()
+        );
+    }
+
+    //5. 异常链循环引用测试
+    @Test
+    void shouldPreventCircularExceptionChain() {
+
+        mockAiCall();
+
+        RuntimeException a = new RuntimeException("异常A");
+        RuntimeException b = new RuntimeException("异常B");
+
+        // 构造循环引用
+        a.initCause(b);
+        b.initCause(a);
+
+        when(responseSpec.content()).thenThrow(a);
+
+        AiServiceException exception = assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () -> assertThrows(
+                        AiServiceException.class,
+                        () -> aiService.ask("分析我的消费情况")
+                )
+        );
+
+        assertEquals(AiErrorType.UNKNOWN, exception.getErrorType());
     }
 }

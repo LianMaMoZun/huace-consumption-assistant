@@ -14,6 +14,9 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 @Service
 public class AiService {
@@ -161,14 +164,26 @@ public class AiService {
            .system(SYSTEM_PROMPT) ：将我们提前编写好的系统提示词，添加到本次大模型请求中。这样 AI 才能真正知道自己是花策的消费管理助手。*/
     }
         catch (Exception e) {
-            // 捕获并包装 AI 调用过程中产生的异常
-            throw new AiServiceException(AiErrorType.UNKNOWN, "AI服务调用失败，请稍后重试", e);
+            // 1. 识别异常类别
+            AiErrorType errorType = classifyAiError(e);
+
+            // 2. 根据异常类别获取提示信息
+            String message = resolveAiErrorMessage(errorType);
+
+            // 3. 包装并抛出异常
+            throw new AiServiceException(errorType, message, e);
             /* throw 抛出异常，这会立即中断当前方法的正常执行流程，将异常传递给上层调用者。所以若捕获到异常，第四步及其之后均不会执行。*/
+
         }
 
         // 第四步：校验 AI 回答
         if (answer == null || answer.isBlank()) {
-            throw new AiServiceException(AiErrorType.EMPTY_RESPONSE,"AI未返回有效回答，请稍后重试");
+
+            AiErrorType errorType = AiErrorType.EMPTY_RESPONSE;
+
+            String message = resolveAiErrorMessage(errorType);
+
+            throw new AiServiceException(errorType, message);
         }
 
         // 第五步：返回有效回答
@@ -178,7 +193,20 @@ public class AiService {
     //从异常对象中找信息，遍历并识别异常
     private AiErrorType classifyAiError(Throwable current) {
 
-        while (current != null) {
+        // 创建集合，记录已访问的异常对象
+        Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        /* Set :Java 集合中的一种接口，特点是：不允许存储重复元素。
+           <Throwable> :集合中存储的对象均为异常对象
+           Map ：是一种以键值对（Key-Value）形式存储数据的集合接口。比如：键：姓名  值：小明
+                IdentityHashMap 是 Map 接口的一种实现类。
+                    - 普通 HashMap：通过 hashCode() 和 equals() 判断对象内容是否相同。
+                    - IdentityHashMap：根据 == 判断是否为同一个对象。
+           思维：因为我们需要的是Set 集合，但是 IdentityHashMap 却是一个 Map 集合。所以用Collections.newSetFromMap()
+                它能够基于指定的空 Map 创建一个 Set，并沿用该 Map 判断元素是否重复的规则。*/
+
+        while (current != null && visited.add(current)) {
+            /* add(element)	添加元素，成功返回 true，重复返回 false
+               contains(element)	判断元素是否存在*/
 
             // 1.检查当前异常是否为 SocketTimeoutException ：Socket 网络操作超时  HttpTimeoutException ：HTTP 请求超时
             if(current instanceof SocketTimeoutException || current instanceof HttpTimeoutException) {
@@ -264,6 +292,23 @@ public class AiService {
         }
         return AiErrorType.UNKNOWN;
     }
+
+    // 根据异常类别生成提示信息
+    private String resolveAiErrorMessage(AiErrorType errorType) {
+
+        return switch (errorType) {
+
+            case AUTHENTICATION_FAILED -> "AI服务认证失败，请检查API配置";
+            case INSUFFICIENT_BALANCE -> "AI服务账户余额不足，请检查账户余额";
+            case RATE_LIMITED -> "AI请求过于频繁，请稍后重试";
+            case TIMEOUT -> "AI请求超时，请稍后重试";
+            case SERVICE_UNAVAILABLE -> "AI服务暂时不可用，请稍后重试";
+            case EMPTY_RESPONSE -> "AI未返回有效回答，请稍后重试";
+            case UNKNOWN -> "AI服务调用失败，请稍后重试";
+        };
+    }
+
+
 
 
 
