@@ -48,3 +48,6 @@ logs/
 
 # 本地 Spring 配置
 application-local.properties
+
+# HTTP Client 私有环境配置
+http-client.private.env.json
