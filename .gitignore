@@ -35,19 +35,67 @@ build/
 # 本地环境配置
 .env
 .env.*
+*.env
+.envrc
 !.env.example
-application-local.yml
-application-local.yaml
+!.env.*.example
+!*.env.example
+application-local.*
+application-private.*
+application-personal.*
+application-prod.*
+application-production.*
+application-secrets.*
+!application-*.example.*
 
-# 日志文件
+# 日志与测试产物
 *.log
+*.log.*
 logs/
+surefire-reports/
+failsafe-reports/
 
 # IntelliJ IDEA 本地运行配置
 .run/
 
-# 本地 Spring 配置
-application-local.properties
-
-# HTTP Client 私有环境配置
+# HTTP Client 私有环境、日志与响应
 http-client.private.env.json
+http-client.cookies
+http-requests-log.http
+/.httpRequests/
+/httpRequests/
+
+# 数据库备份与本地业务数据
+/backups/
+/database-backups/
+/dumps/
+/local-data/
+/secrets/
+/tmp/
+*.bak
+*.dump
+*.sql.gz
+*.sql.zip
+*.dump.sql
+*-dump.sql
+backup-*.sql
+dump-*.sql
+*.db
+*.sqlite
+*.sqlite3
+
+# SSH 私钥与证书密钥容器
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+id_ecdsa_sk
+id_ed25519_sk
+*.key
+*.pem
+*.p12
+*.pfx
+*.p8
+*.pkcs8
+*.jks
+*.keystore

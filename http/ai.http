@@ -1,3 +1,5 @@
+# 本文件的金额、物品、预算及其他请求示例均为虚构测试数据。写入和删除请求请在独立的本地测试库执行。
+
 ### AI 基础问答测试
 POST http://localhost:8080/api/ai/ask
 Content-Type: application/json

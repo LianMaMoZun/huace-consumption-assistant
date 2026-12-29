@@ -1,3 +1,7 @@
+server:
+  # 默认仅允许本机访问。需要修改时显式设置 HUACE_SERVER_ADDRESS。
+  address: ${HUACE_SERVER_ADDRESS:127.0.0.1}
+
 spring:
   # 应用基本信息
   application:

@@ -20,9 +20,9 @@
 
 | 层次 | 技术 |
 | --- | --- |
-| 后端 | Java 17、Spring Boot 4.1.2、Spring MVC |
+| 后端 | Java 17、Spring Boot 4.1.4、Spring MVC |
 | 持久层 | Spring Data JPA、Hibernate、MySQL |
-| AI 应用 | Spring AI 2.0.3、DeepSeek、Tool Calling |
+| AI 应用 | Spring AI 2.0.4、DeepSeek、Tool Calling |
 | 前端 | HTML、CSS、原生 JavaScript（ES Modules） |
 | 校验与测试 | Jakarta Bean Validation、JUnit、Mockito、MockMvc |
 | 构建及版本管理 | Maven Wrapper、Git、Gitee |
@@ -54,6 +54,12 @@
 | ConsumptionSimulationTools | 1 | 模拟计划消费对收支与预算的影响 |
 
 AI 工具为只读查询与计算。异常处理沿原因链识别超时及上游 HTTP 错误，防止循环引用，使用预设消息向前端返回错误信息。
+
+### AI 数据隐私
+
+使用 AI 问答时，后端会把本次问题发送给 DeepSeek API。若模型调用工具，相关结果也会提交给模型，可能包括当月收入与支出汇总、分类支出、预算金额及剩余额度、消费模拟结果，以及物品名称、价格、日期和备注。前端问答历史仅保留在当前页面，每次请求单独处理。
+
+演示时请使用合成数据。避免在问题、物品名称和备注中填写姓名、账号、付款凭据或其他敏感信息。API Key 仅在后端使用。DeepSeek 对请求数据的处理受其 [开放平台隐私政策](https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html) 和适用服务协议约束。正式对外提供服务前，应增加数据最小化、用户告知、权限控制和调用配额。
 
 ## 项目结构
 
@@ -89,7 +95,7 @@ sql/schema.sql             数据库初始化脚本
 ### 1. 环境准备
 
 - JDK 17
-- MySQL 8.x（需支持 CHECK 约束与 utf8mb4_0900_ai_ci 排序规则）
+- MySQL 8.0.16 或更新版本（需支持 CHECK 约束与 `utf8mb4_0900_ai_ci` 排序规则）
 - 可用的 DeepSeek API Key
 - IDE（推荐 IntelliJ IDEA）或 Maven Wrapper
 
@@ -105,14 +111,30 @@ sql/schema.sql             数据库初始化脚本
 
 ### 3. 配置环境变量
 
-在 IDEA 的应用运行配置中设置以下变量，或通过当前终端临时设置。
-
 | 环境变量 | 用途 |
 | --- | --- |
-| `HUACE_DB_PASSWORD` | MySQL 数据库密码 |
-| `HUACE_AI_API_KEY` | DeepSeek 接口密钥 |
+| `HUACE_DB_PASSWORD` | 必填，应用专用 MySQL 账号的密码 |
+| `HUACE_AI_API_KEY` | 必填，DeepSeek API Key，仅由后端读取 |
+| `HUACE_SERVER_ADDRESS` | 可选，应用监听地址，默认 `127.0.0.1` |
 
-不要在代码、Git 提交或截图中写入真实密码与 API Key。
+如果数据库使用其他地址或账号，可通过 Spring Boot 环境变量 `SPRING_DATASOURCE_URL` 和 `SPRING_DATASOURCE_USERNAME` 覆盖本地默认值。使用应用专用账号，为其授予 `huace` 库必要的读写权限。
+
+**Windows PowerShell 临时配置**
+
+在启动应用的同一个 PowerShell 窗口执行下列命令。输入过程会遮蔽凭据，值只进入当前进程及其子进程的环境。
+
+```powershell
+$env:HUACE_DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host '数据库密码' -AsSecureString)).Password
+$env:HUACE_AI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'DeepSeek API Key' -AsSecureString)).Password
+```
+
+**IntelliJ IDEA 本地配置**
+
+1. 在本机复制 [`.env.example`](.env.example) 为 `.env.local`，只填写 `HUACE_DB_PASSWORD` 和 `HUACE_AI_API_KEY`。已有私有配置文件时，先保留其内容。`.env.local` 是明文文件，请限制本机访问，并将它排除在同步和发布包之外。可用 `git check-ignore -v -- .env.local` 确认忽略规则。
+2. 在 `Run → Edit Configurations` 中复制原 `HuaceApplication` 运行配置作为本地验证配置。在副本的 `Environment variables` 中通过文件选择器添加 `.env.local`，并在副本里移除这两项重复的内联值。保留副本的其他设置，关闭 `Store as project file`。没有环境文件入口时，可以使用上面的 PowerShell 临时配置启动应用。
+3. 用验证配置启动应用，确认数据库连接建立并能打开首页。仅在需要验证 AI Key 时，用虚构问题发起一次问答，此操作可能产生 API 费用。确认所需功能可用后，再把同样的环境文件设置应用到原配置，并移除原配置中这两项内联值。验证失败时可继续使用原配置。
+
+请勿在源码、Git 提交、日志、HTTP 示例或截图中写入真实密码和 API Key。
 
 ### 4. 启动应用
 
@@ -122,7 +144,7 @@ sql/schema.sql             数据库初始化脚本
 .\mvnw.cmd spring-boot:run
 ```
 
-启动后打开 [http://localhost:8080/](http://localhost:8080/)。
+启动后打开 [http://127.0.0.1:8080/](http://127.0.0.1:8080/)。默认监听本机环回地址。在受控开发环境中，可通过 `HUACE_SERVER_ADDRESS` 显式指定其他地址。该设置只调整监听范围。
 
 前端静态资源已集成在项目中，无需单独安装 Node.js 或启动前端服务器。
 
@@ -145,20 +167,32 @@ sql/schema.sql             数据库初始化脚本
 
 接口的完整参数及调用示例参见 `http/` 目录。前端实际请求映射集中在 `src/main/resources/static/huace/api.js`。
 
+HTTP 示例中的金额、物品、预算、交易备注和 AI 问题均为虚构测试数据。含写入或删除操作的请求请在独立的本地测试库执行。
+
 ## 测试与验收
 
-完成数据库及环境变量配置后，在 Windows PowerShell 中运行：
+在独立的测试数据库上初始化表结构，并通过 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME` 和 `HUACE_DB_PASSWORD` 指向该数据库后，在 Windows PowerShell 中运行：
 
 ```powershell
 .\mvnw.cmd clean test
 ```
 
-截至 2026-12-25，后端全量测试记录为 103 通过、0 失败、0 错误。测试涵盖收支、预算、资产、消费模拟、AI 服务及接口错误响应等业务场景。
+测试涵盖收支、预算、资产、消费模拟、AI 服务和接口错误响应。Spring 上下文测试会初始化数据库连接。AI 行为测试使用 Mock，可为测试进程设置占位的 `HUACE_AI_API_KEY`。
 
 2026-12-28 已在本地完成总览展示、收支记录增删改、预算设置调整删除、资产管理退役恢复以及 AI 数据查询和模拟消费的主要功能联调。
 
 ## 当前版本的范围
 
-V1.0 面向可信的本地个人使用，暂未实现用户注册登录、多用户数据隔离和后端多轮对话记忆，因此不宜直接对公网开放。AI 回答属于消费分析辅助信息，建议结合实际需求判断。
+V1.0 面向可信的本地个人使用。当前业务 API 缺少身份认证与权限校验，所有请求访问同一套业务数据。对外提供真实用户服务前，必须完成身份认证、按用户授权与数据隔离，并配置 HTTPS、请求限流和 AI 隐私控制。面试或项目展示请使用合成数据。
 
 后续可根据使用情况完善交互、预算统计、会话管理和部署能力。
+
+## 许可证
+
+Copyright (c) 2026 阮予昭 (LianMaMoZun)
+
+花策原创部分采用 GNU Affero General Public License 第 3 版，SPDX 标识为 `AGPL-3.0-only`。授权适用第 3 版，协议正文见 [LICENSE](LICENSE)。AGPL 允许商业使用。对通过网络与修改版交互的用户，应按协议第 13 条提供相应源码。
+
+仓库中的 Maven Wrapper 3.3.4 脚本遵循 Apache License 2.0，随附上游 [LICENSE](third-party/maven-wrapper/LICENSE) 和 [NOTICE](third-party/maven-wrapper/NOTICE)。通过 Maven 取得的第三方依赖各自适用其上游许可。发布包含依赖的 JAR 或容器镜像时，需按实际组成保留相关许可、通知和适用的源码提供方式。
+
+前端由 ChatGPT 协助制作。站点图标 `favicon.ico` 和 `huace/ui.js` 中的内联 SVG 随前端一同纳入版本管理。项目作者确认未另行下载第三方图标或素材。前端使用本地静态资源和系统字体。
