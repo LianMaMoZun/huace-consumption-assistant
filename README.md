@@ -4,6 +4,8 @@
 
 花策面向个人日常收支、月度预算和耐用品资产管理，将实际业务数据与大模型工具调用结合，帮助用户理解消费情况，并在购买前评估一笔计划支出对收支与预算的影响。
 
+**项目仓库：** [Gitee](https://gitee.com/RuanYuZhao/huace-consumption-assistant) | [GitHub](https://github.com/LianMaMoZun/huace-consumption-assistant)
+
 ## 功能概览
 
 | 模块 | 已实现功能 |
@@ -16,6 +18,24 @@
 
 桌面端采用深色工作台布局，移动端使用适配后的导航和页面布局。前端由 Spring Boot 同源提供，直接调用项目 REST API。
 
+## 项目展示
+
+### 总览工作台
+
+![花策总览工作台](docs/screenshots/overview.png)
+
+### 月度预算管理
+
+![花策月度预算管理](docs/screenshots/budget.png)
+
+### 物品资产管理
+
+![花策物品资产管理](docs/screenshots/assets.png)
+
+### AI 消费决策助手
+
+![花策AI消费决策助手](docs/screenshots/ai.png)
+
 ## 技术栈
 
 | 层次 | 技术 |
@@ -25,9 +45,33 @@
 | AI 应用 | Spring AI 2.0.4、DeepSeek、Tool Calling |
 | 前端 | HTML、CSS、原生 JavaScript（ES Modules） |
 | 校验与测试 | Jakarta Bean Validation、JUnit、Mockito、MockMvc |
-| 构建及版本管理 | Maven Wrapper、Git、Gitee |
+| 构建及版本管理 | Maven Wrapper、Git、Gitee、GitHub |
 
 ## 设计与实现
+
+### 系统架构
+
+```text
+        Web 前端（HTML / CSS / JavaScript）
+                         |
+                      REST API
+                         |
+                    Controller
+                         |
+          +--------------+--------------+
+          |                             |
+     业务 Service                   AI Service
+          |                             |
+      Repository                     Spring AI
+          |                             |
+        MySQL                     DeepSeek API
+                                        |
+                                   Tool Calling
+                                        |
+                            业务数据查询与消费模拟
+```
+
+项目采用前后端逻辑分离、同源部署的方式。Spring Boot 提供 REST API 和静态资源，业务模块采用分层架构，AI 模块通过 Spring AI 工具调用获取业务数据并完成消费分析。
 
 ### 后端分层
 
@@ -130,9 +174,13 @@ $env:HUACE_AI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Deep
 
 **IntelliJ IDEA 本地配置**
 
-1. 在本机复制 [`.env.example`](.env.example) 为 `.env.local`，只填写 `HUACE_DB_PASSWORD` 和 `HUACE_AI_API_KEY`。已有私有配置文件时，先保留其内容。`.env.local` 是明文文件，请限制本机访问，并将它排除在同步和发布包之外。可用 `git check-ignore -v -- .env.local` 确认忽略规则。
-2. 在 `Run → Edit Configurations` 中复制原 `HuaceApplication` 运行配置作为本地验证配置。在副本的 `Environment variables` 中通过文件选择器添加 `.env.local`，并在副本里移除这两项重复的内联值。保留副本的其他设置，关闭 `Store as project file`。没有环境文件入口时，可以使用上面的 PowerShell 临时配置启动应用。
-3. 用验证配置启动应用，确认数据库连接建立并能打开首页。仅在需要验证 AI Key 时，用虚构问题发起一次问答，此操作可能产生 API 费用。确认所需功能可用后，再把同样的环境文件设置应用到原配置，并移除原配置中这两项内联值。验证失败时可继续使用原配置。
+1. 复制项目根目录下的 `.env.example` 文件，并将副本命名为 `.env.local`。
+2. 在 `.env.local` 中填写本机的 MySQL 数据库密码和 DeepSeek API Key。
+3. 在 IDEA 中打开 `Run → Edit Configurations`，选择或创建 `HuaceApplication` 运行配置。
+4. 在 `Environment variables` 中通过文件选择器加载 `.env.local`，不要重复填写内联凭据，并保持 `Store as project file` 未勾选。
+5. 运行 `HuaceApplication`，确认应用启动成功。
+
+`.env.local` 为本地明文配置文件，已通过 `.gitignore` 排除，不应提交至远程仓库或放入公开发布包。如果 IDEA 不支持加载环境文件，可使用上述 PowerShell 临时配置方式。
 
 请勿在源码、Git 提交、日志、HTTP 示例或截图中写入真实密码和 API Key。
 
@@ -144,7 +192,9 @@ $env:HUACE_AI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Deep
 .\mvnw.cmd spring-boot:run
 ```
 
-启动后打开 [http://127.0.0.1:8080/](http://127.0.0.1:8080/)。默认监听本机环回地址。在受控开发环境中，可通过 `HUACE_SERVER_ADDRESS` 显式指定其他地址。该设置只调整监听范围。
+启动后访问 [http://127.0.0.1:8080/](http://127.0.0.1:8080/)。
+
+应用默认监听本机环回地址。在受控开发环境中，可通过 `HUACE_SERVER_ADDRESS` 显式指定其他地址。该设置只调整监听范围，不提供身份认证或权限控制。
 
 前端静态资源已集成在项目中，无需单独安装 Node.js 或启动前端服务器。
 
@@ -171,9 +221,21 @@ HTTP 示例中的金额、物品、预算、交易备注和 AI 问题均为虚�
 
 ## 测试与验收
 
-在独立的测试数据库上初始化表结构，并通过 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME` 和 `HUACE_DB_PASSWORD` 指向该数据库后，在 Windows PowerShell 中运行：
+### 最新验证结果（2026-12-29）
 
-```powershell
+| 验证项目 | 验证结果 |
+| --- | --- |
+| Maven 项目构建 | 成功 |
+| 自动化测试 | 103 项通过，0 失败、0 错误、0 跳过 |
+| MySQL 集成验证 | 通过 |
+| 主要业务接口验证 | 通过 |
+| AI 模拟服务及 Tool Calling | 通过 |
+| 已知依赖漏洞复扫（OSV） | 174 个依赖坐标，0 项匹配 |
+
+集成测试采用独立 MySQL 环境、合成业务数据和本地 AI 模拟服务，不使用真实个人财务数据或付费 AI API。漏洞扫描结果仅代表本次检测范围。
+
+在独立的测试数据库上初始化表结构，并通过 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME` 和 `HUACE_DB_PASSWORD` 指向该数据库后，在 Windows PowerShell 中运行：
+```
 .\mvnw.cmd clean test
 ```
 
